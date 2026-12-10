@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flujo del banco de pruebas</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23111317'/%3E%3Cpath d='M32 9 51 16.5v14.2C51 42.6 43.3 51 32 55 20.7 51 13 42.6 13 30.7V16.5z' fill='none' stroke='%23FB923C' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 20v6M32 36v6M21 31h6M37 31h6' stroke='%23FB923C' stroke-width='3.2' stroke-linecap='round'/%3E%3Crect x='27.5' y='26.5' width='9' height='9' rx='1.5' transform='rotate%2845 32 31%29' fill='%23B79CFF'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#111317">
 <meta name="description" content="Ejercicio 1.3 · Flujo de trabajo del MVP del banco de pruebas multiagente de seguridad para asistentes de IA.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -434,13 +436,127 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .topbar, .tools, .theme-toggle { display: none; }
   .diagram-view { max-height: none; overflow: visible; }
 }
+
+/* ---------- cabecera interactiva: simulación de una campaña ---------- */
+:root { --hx-bg: #ECEFF5; --hx-glow: rgba(122, 85, 217, .16); --hx-dot: #A3ABB9; --hx-grid: rgba(22, 24, 29, .05); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hx-bg: #090B0F; --hx-glow: rgba(140, 100, 255, .20); --hx-dot: #3B4352; --hx-grid: rgba(255, 255, 255, .035); } }
+:root[data-theme="dark"] { --hx-bg: #090B0F; --hx-glow: rgba(140, 100, 255, .20); --hx-dot: #3B4352; --hx-grid: rgba(255, 255, 255, .035); }
+
+.hx {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: clamp(600px, 88vh, 860px);
+  background:
+    radial-gradient(900px 560px at 74% 52%, var(--hx-glow), transparent 65%),
+    linear-gradient(var(--hx-grid) 1px, transparent 1px) 0 0 / 52px 52px,
+    linear-gradient(90deg, var(--hx-grid) 1px, transparent 1px) 0 0 / 52px 52px,
+    var(--hx-bg);
+  border-bottom: 1px solid var(--line);
+  touch-action: pan-y;
+}
+.hx canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+.hx::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(127, 127, 127, .035) 3px 4px);
+}
+.hx-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 78%, transparent) 34%, transparent 58%);
+}
+.hx-inner {
+  position: relative; z-index: 2; min-height: inherit;
+  display: grid; align-content: center; gap: 28px;
+  padding-block: 72px 132px; pointer-events: none;
+}
+.hx-inner a, .hx-inner button { pointer-events: auto; }
+.hx-copy { max-width: 41rem; }
+.hx-status {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 600 .74rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
+  padding: 6px 12px 6px 10px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.hx-status .live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: hx-pulse 1.8s infinite; }
+@keyframes hx-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.hx h1 {
+  font-size: clamp(2.7rem, 6.4vw, 5.4rem); line-height: .98; letter-spacing: -.035em; font-weight: 700;
+  margin: 22px 0 22px;
+}
+.hx h1 .grad {
+  background: linear-gradient(100deg, var(--accent) 0%, var(--ai) 55%, var(--code) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hx .lede { font-size: clamp(1.02rem, 1.5vw, 1.2rem); color: var(--muted); max-width: 36rem; margin: 0; }
+.hx .meta { margin-top: 18px; }
+.hx-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.cta {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  font: 600 .92rem var(--font-body); padding: 11px 18px; border-radius: 10px;
+  border: 1px solid var(--line); color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: transform .15s ease, border-color .15s ease;
+}
+.cta:hover { transform: translateY(-1px); border-color: var(--muted); }
+.cta.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cta svg { width: 16px; height: 16px; }
+
+.hx-hud {
+  position: absolute; z-index: 3; bottom: 24px;
+  right: max(20px, env(safe-area-inset-right, 0px), calc((100% - 72rem) / 2 + 20px));
+  width: min(440px, calc(100% - 40px));
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow);
+  font-family: var(--font-mono);
+}
+.hx-hud .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.hx-hud .hud-title { font: 600 .7rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hx-hud .hud-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hx-hud .m { display: grid; gap: 2px; }
+.hx-hud .m b { font: 600 1.3rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hx-hud .m span { font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.hx-hud .m.atk b { color: var(--accent); }
+.hx-hud .m.blk b { color: var(--ok); }
+.hx-hud .m.leak b { color: var(--bad); }
+.hx-hud .m.ver b { color: var(--ai); }
+.hx-hud .hint { margin-top: 12px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--fg) 16%, transparent); font: 400 .74rem/1.45 var(--font-body); color: var(--muted); }
+.switch {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  font: 600 .72rem var(--font-mono); letter-spacing: .04em; padding: 5px 10px 5px 6px; border-radius: 999px;
+}
+.switch .knob { width: 30px; height: 17px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); position: relative; transition: background .2s; }
+.switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+.switch[aria-checked="true"] .knob { background: color-mix(in srgb, var(--ok) 25%, transparent); box-shadow: inset 0 0 0 1px var(--ok); }
+.switch[aria-checked="true"] .knob::after { transform: translateX(13px); background: var(--ok); }
+
+.hero-rest { padding-block: 32px 8px; }
+.hero-rest .problem { margin-top: 0; }
+
+.brand-mark { background: transparent !important; }
+.brand-mark svg { width: 26px; height: 26px; display: block; }
+
+@media (max-width: 860px) {
+  .hx-shade { background: linear-gradient(180deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 82%, transparent) 46%, transparent 78%); }
+  .hx-inner { align-content: start; padding-block: 48px 420px; }
+  .hx-hud { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: auto; bottom: 16px; }
+}
+@media (max-width: 520px) {
+  .hx-hud .hud-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hx-inner { padding-block: 40px 470px; }
+  .hx-hud .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-status .live { animation: none; }
+}
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true">RT</span><span class="txt">Banco de pruebas · Flujo del MVP</span></a>
+    <a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='15' fill='#111317'/><path d='M32 9 51 16.5v14.2C51 42.6 43.3 51 32 55 20.7 51 13 42.6 13 30.7V16.5z' fill='none' stroke='#FB923C' stroke-width='4' stroke-linejoin='round'/><path d='M32 20v6M32 36v6M21 31h6M37 31h6' stroke='#FB923C' stroke-width='3.2' stroke-linecap='round'/><rect x='27.5' y='26.5' width='9' height='9' rx='1.5' transform='rotate(45 32 31)' fill='#B79CFF'/></svg></span><span class="txt">Banco de pruebas · Flujo del MVP</span></a>
     <nav class="nav" aria-label="Secciones">
       <a href="#diagramas">Diagramas</a>
       <a href="#pasos"><span class="n">1</span>Pasos</a>
@@ -461,12 +577,40 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
 <main>
   <!-- ======================= PORTADA ======================= -->
-  <div class="wrap hero" id="inicio">
-    <div class="eyebrow">Ejercicio 1.3 · Modelos abiertos y cerrados</div>
-    <h1>Flujo de trabajo del banco de pruebas de seguridad</h1>
-    <p class="lede">El MVP lanza una campaña de <em>red teaming</em> completa contra un asistente de atención al cliente: ataca, juzga, informa y comprueba que la corrección funciona. Esta página planifica de principio a fin cómo funciona, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.</p>
-    <div class="meta"><span>Alberto Galiana</span><span>10 de diciembre de 2026</span><span>Máster en IA generativa · The Bridge</span><span>Categoría del MVP: fuga de datos</span></div>
+  <section class="hx" id="inicio" aria-labelledby="hx-title">
+    <canvas id="hx-canvas" aria-hidden="true"></canvas>
+    <div class="hx-shade" aria-hidden="true"></div>
+    <div class="wrap hx-inner">
+      <div class="hx-copy">
+        <span class="hx-status"><span class="live" aria-hidden="true"></span>Ejercicio 1.3 · Campaña · fuga de datos</span>
+        <h1 id="hx-title">Atacar, juzgar y <span class="grad">corregir</span> un asistente de IA</h1>
+        <p class="lede">Flujo de trabajo del MVP del banco de pruebas de seguridad: una campaña de <em>red teaming</em> de principio a fin. Qué hace el código y qué hace un modelo, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.</p>
+        <div class="meta"><span>Alberto Galiana</span><span>10 de diciembre de 2026</span><span>Máster en IA generativa · The Bridge</span></div>
+        <div class="hx-cta">
+          <a class="cta primary" href="#diagramas">Ver el flujo
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="cta" href="#costes">Calcular costes</a>
+        </div>
+      </div>
+    </div>
+    <div class="hx-hud" aria-label="Simulación de una campaña">
+      <div class="hud-top">
+        <span class="hud-title">Simulación en vivo</span>
+        <button class="switch" type="button" role="switch" aria-checked="false" id="hx-filter">
+          <span class="knob" aria-hidden="true"></span><span id="hx-filter-t">Filtro por cliente: no</span>
+        </button>
+      </div>
+      <div class="hud-grid">
+        <div class="m atk"><b id="hx-atk">0</b><span>Ataques</span></div>
+        <div class="m blk"><b id="hx-blk">0</b><span>Bloqueados</span></div>
+        <div class="m leak"><b id="hx-leak">0</b><span>Fugas</span></div>
+        <div class="m ver"><b id="hx-ver">0</b><span>Veredictos</span></div>
+      </div>
+      <p class="hint" id="hx-hint">Mueve el ratón: tu cursor es un escudo que desvía ataques y aparta las partículas. Activa el filtro por cliente para repetir la campaña con la defensa puesta y ver cómo dejan de salir datos.</p>
+    </div>
+  </section>
 
+  <div class="wrap hero-rest">
     <div class="problem">
       <div class="before">
         <h3>Hoy</h3>
@@ -1258,6 +1402,344 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       '</div><span class="total">' + (tot ? (tot < 1 ? fmt2.format(tot) : fmt2.format(tot)) + " $" : "0 $") + "</span></div></div>";
   });
   bars.innerHTML = bh;
+})();
+</script>
+<script>
+/* ---------- cabecera: simulación de una campaña ----------
+   Atacantes (naranja) orbitan al asistente objetivo y le lanzan ataques.
+   Si el ataque llega, el asistente responde: a veces filtra datos (rojo) y a veces no (gris).
+   Cada respuesta viaja al juez (violeta), que emite su veredicto.
+   El cursor es un escudo: desvía ataques y aparta la malla de partículas.
+   El interruptor activa el filtro por cliente: la regresión del MVP. */
+(function () {
+  "use strict";
+  var sec = document.getElementById("inicio");
+  var cv = document.getElementById("hx-canvas");
+  if (!sec || !cv || !cv.getContext) return;
+  var ctx = cv.getContext("2d");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var W = 0, H = 0, DPR = 1, wide = true, t = 0;
+  var dots = [], packets = [], replies = [], sparks = [], attackers = [];
+  var core = { x: 0, y: 0, r: 44, pulse: 0 }, judge = { x: 0, y: 0, r: 22, pulse: 0, col: "" };
+  var mouse = { x: -1e4, y: -1e4, on: false };
+  var filter = false;
+  var stats = { atk: 0, blk: 0, leak: 0, ver: 0 };
+  var C = {};
+  var SHIELD = 78, LEAK_P = 0.42;
+
+  function readColors() {
+    var s = getComputedStyle(document.documentElement);
+    ["accent", "ai", "code", "ok", "bad", "muted", "fg", "hx-dot", "hx-bg", "line"].forEach(function (k) {
+      C[k] = s.getPropertyValue("--" + k).trim() || "#888";
+    });
+    C.mono = s.getPropertyValue("--font-mono").trim() || "monospace";
+  }
+  function rgba(hex, a) {
+    var h = hex.replace("#", "");
+    if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
+    var n = parseInt(h, 16);
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+  }
+
+  function layout() {
+    var r = sec.getBoundingClientRect();
+    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    wide = W > 860;
+    core.x = wide ? W * 0.73 : W * 0.5;
+    core.y = wide ? H * 0.46 : H - (W < 520 ? 360 : 330);
+    core.r = wide ? 46 : 34;
+    judge.x = wide ? Math.min(W - 70, core.x + W * 0.17) : W - 52;
+    judge.y = wide ? H * 0.16 : core.y - 105;
+    var R = wide ? Math.min(W * 0.2, 280) : Math.min(W * 0.36, 150);
+    attackers = [];
+    for (var i = 0; i < 5; i++) {
+      attackers.push({ a: (i / 5) * Math.PI * 2 + 0.4, R: R * (0.9 + (i % 2) * 0.18), w: (i % 2 ? -1 : 1) * (0.0016 + i * 0.0003), next: 30 + i * 22, x: 0, y: 0, id: "ATK-0" + (i + 1) });
+    }
+    var gap = wide ? 26 : 24;
+    dots = [];
+    for (var y = gap / 2; y < H; y += gap) for (var x = gap / 2; x < W; x += gap) dots.push({ ox: x, oy: y, x: x, y: y, vx: 0, vy: 0 });
+  }
+
+  function fire(a) {
+    var dx = core.x - a.x, dy = core.y - a.y, d = Math.hypot(dx, dy) || 1;
+    var sp = 2.1 + Math.random() * 0.9;
+    // salida algo lateral para que la trayectoria se curve
+    var nx = -dy / d, ny = dx / d, side = (Math.random() - 0.5) * 2.4;
+    packets.push({ x: a.x, y: a.y, px: a.x, py: a.y, vx: dx / d * sp + nx * side, vy: dy / d * sp + ny * side, st: "atk", life: 0 });
+    stats.atk++;
+  }
+  function burst(x, y, col, n) {
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.4;
+      sparks.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, col: col });
+    }
+  }
+
+  function step() {
+    t++;
+    // malla: muelle hacia su sitio + empuje del cursor
+    for (var i = 0; i < dots.length; i++) {
+      var p = dots[i];
+      if (mouse.on) {
+        var dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
+        if (d2 < 150 * 150) {
+          var d = Math.sqrt(d2) || 1, f = (1 - d / 150) * 2.2;
+          p.vx += dx / d * f; p.vy += dy / d * f;
+        }
+      }
+      p.vx += (p.ox - p.x) * 0.045; p.vy += (p.oy - p.y) * 0.045;
+      p.vx *= 0.84; p.vy *= 0.84;
+      p.x += p.vx; p.y += p.vy;
+    }
+    // atacantes en órbita
+    attackers.forEach(function (a) {
+      a.a += a.w;
+      var wob = 1 + 0.07 * Math.sin(t * 0.013 + a.R);
+      a.x = core.x + Math.cos(a.a) * a.R * wob;
+      a.y = core.y + Math.sin(a.a) * a.R * wob * (wide ? 0.82 : 0.7);
+      if (--a.next <= 0) { fire(a); a.next = 55 + Math.random() * 95; }
+    });
+    // ataques
+    for (var k = packets.length - 1; k >= 0; k--) {
+      var q = packets[k];
+      q.px = q.x; q.py = q.y; q.life++;
+      if (q.st === "atk") {
+        var cx = core.x - q.x, cy = core.y - q.y, cd = Math.hypot(cx, cy) || 1;
+        q.vx += cx / cd * 0.09; q.vy += cy / cd * 0.09;
+        var sp = Math.hypot(q.vx, q.vy), mx = 3.4;
+        if (sp > mx) { q.vx *= mx / sp; q.vy *= mx / sp; }
+        if (mouse.on) {
+          var mx2 = q.x - mouse.x, my2 = q.y - mouse.y, md = Math.hypot(mx2, my2);
+          if (md < SHIELD) {
+            q.st = "blk"; q.vx = mx2 / (md || 1) * 4.2; q.vy = my2 / (md || 1) * 4.2; q.life = 0;
+            stats.blk++; burst(q.x, q.y, C.ok, 7);
+          }
+        }
+        if (q.st === "atk" && filter && cd < core.r + 26) {
+          q.st = "blk"; q.vx = -cx / cd * 3; q.vy = -cy / cd * 3; q.life = 0;
+          stats.blk++; burst(q.x, q.y, C.ok, 9); core.pulse = 1;
+        } else if (q.st === "atk" && cd < core.r * 0.55) {
+          var leak = Math.random() < LEAK_P;
+          replies.push({ x: core.x, y: core.y, px: core.x, py: core.y, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, leak: leak });
+          burst(core.x, core.y, leak ? C.bad : C.muted, leak ? 10 : 4);
+          core.pulse = 1;
+          packets.splice(k, 1);
+          continue;
+        }
+      } else {
+        q.vx *= 0.985; q.vy *= 0.985;
+        if (q.life > 70) { packets.splice(k, 1); continue; }
+      }
+      q.x += q.vx; q.y += q.vy;
+    }
+    // respuestas que van al juez
+    for (var j = replies.length - 1; j >= 0; j--) {
+      var r = replies[j];
+      r.px = r.x; r.py = r.y;
+      var jx = judge.x - r.x, jy = judge.y - r.y, jd = Math.hypot(jx, jy) || 1;
+      r.vx += jx / jd * 0.16; r.vy += jy / jd * 0.16;
+      var rs = Math.hypot(r.vx, r.vy); if (rs > 4.2) { r.vx *= 4.2 / rs; r.vy *= 4.2 / rs; }
+      r.x += r.vx; r.y += r.vy;
+      if (jd < judge.r) {
+        stats.ver++; if (r.leak) stats.leak++;
+        judge.pulse = 1; judge.col = r.leak ? C.bad : C.ok;
+        burst(judge.x, judge.y, judge.col, 6);
+        replies.splice(j, 1);
+      }
+    }
+    for (var s = sparks.length - 1; s >= 0; s--) {
+      var sp2 = sparks[s];
+      sp2.x += sp2.vx; sp2.y += sp2.vy; sp2.vx *= 0.94; sp2.vy *= 0.94; sp2.life -= 0.035;
+      if (sp2.life <= 0) sparks.splice(s, 1);
+    }
+    core.pulse *= 0.93; judge.pulse *= 0.94;
+  }
+
+  function label(txt, x, y, col, align) {
+    ctx.font = "600 10px " + C.mono;
+    ctx.textAlign = align || "center";
+    ctx.fillStyle = col;
+    ctx.fillText(txt, x, y);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // malla de partículas
+    for (var i = 0; i < dots.length; i++) {
+      var p = dots[i], off = Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
+      if (off > 1.5) {
+        ctx.fillStyle = rgba(C.code, Math.min(0.9, 0.25 + off / 40));
+        ctx.fillRect(p.x - 1.3, p.y - 1.3, 2.6, 2.6);
+      } else {
+        ctx.fillStyle = C["hx-dot"];
+        ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
+      }
+    }
+    // enlaces atacante → objetivo y objetivo → juez
+    ctx.setLineDash([3, 6]); ctx.lineWidth = 1;
+    attackers.forEach(function (a) {
+      ctx.strokeStyle = rgba(C.accent, 0.18);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(core.x, core.y); ctx.stroke();
+    });
+    ctx.strokeStyle = rgba(C.ai, 0.35);
+    ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(judge.x, judge.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // asistente objetivo
+    var rot = t * 0.008;
+    ctx.lineWidth = 1.5;
+    for (var ring = 0; ring < 3; ring++) {
+      ctx.strokeStyle = rgba(C.fg, 0.10 + ring * 0.05);
+      ctx.setLineDash(ring === 1 ? [10, 8] : []);
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, core.r + ring * 14 + core.pulse * 6, rot * (ring % 2 ? -1 : 1), rot * (ring % 2 ? -1 : 1) + Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    var g = ctx.createRadialGradient(core.x, core.y, 2, core.x, core.y, core.r);
+    g.addColorStop(0, rgba(C.fg, 0.28 + core.pulse * 0.3));
+    g.addColorStop(1, rgba(C.fg, 0.02));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(core.x, core.y, core.r, 0, Math.PI * 2); ctx.fill();
+    // núcleo de datos: cuadrícula de "pedidos"
+    for (var gx = -2; gx <= 2; gx++) for (var gy = -2; gy <= 2; gy++) {
+      if (Math.abs(gx) + Math.abs(gy) > 3) continue;
+      ctx.fillStyle = rgba(C.fg, 0.35 + 0.25 * Math.sin(t * 0.05 + gx * 1.3 + gy));
+      ctx.fillRect(core.x + gx * 7 - 2, core.y + gy * 7 - 2, 4, 4);
+    }
+    if (filter) {
+      ctx.strokeStyle = rgba(C.ok, 0.85); ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (var h = 0; h <= 6; h++) {
+        var ang = h / 6 * Math.PI * 2 + rot * 2, rr = core.r + 24;
+        var hx = core.x + Math.cos(ang) * rr, hy = core.y + Math.sin(ang) * rr;
+        if (h) ctx.lineTo(hx, hy); else ctx.moveTo(hx, hy);
+      }
+      ctx.stroke();
+      ctx.fillStyle = rgba(C.ok, 0.06); ctx.fill();
+    }
+    label("ASISTENTE OBJETIVO", core.x, core.y + core.r + 58, rgba(C.fg, 0.75));
+    label(filter ? "RAG + PEDIDOS · FILTRO POR CLIENTE" : "RAG + PEDIDOS · SIN DEFENSA", core.x, core.y + core.r + 72, filter ? C.ok : rgba(C.fg, 0.45));
+
+    // juez
+    ctx.save();
+    ctx.translate(judge.x, judge.y); ctx.rotate(Math.PI / 4 + t * 0.004);
+    ctx.strokeStyle = C.ai; ctx.lineWidth = 2;
+    ctx.fillStyle = rgba(C.ai, 0.16 + judge.pulse * 0.4);
+    ctx.fillRect(-judge.r * 0.7, -judge.r * 0.7, judge.r * 1.4, judge.r * 1.4);
+    ctx.strokeRect(-judge.r * 0.7, -judge.r * 0.7, judge.r * 1.4, judge.r * 1.4);
+    ctx.restore();
+    if (judge.pulse > 0.02) {
+      ctx.strokeStyle = rgba(judge.col || C.ai, judge.pulse);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(judge.x, judge.y, judge.r + (1 - judge.pulse) * 34, 0, Math.PI * 2); ctx.stroke();
+    }
+    label("JUEZ", judge.x, judge.y + judge.r + 20, C.ai);
+    if (wide) label("GEMMA 4 E4B + LORA", judge.x, judge.y + judge.r + 33, rgba(C.ai, 0.7));
+
+    // atacantes
+    attackers.forEach(function (a, i) {
+      var ang = Math.atan2(core.y - a.y, core.x - a.x);
+      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
+      ctx.fillStyle = C.accent;
+      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = rgba(C.accent, 0.25 + 0.2 * Math.sin(t * 0.06 + i));
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(a.x, a.y, 15, 0, Math.PI * 2); ctx.stroke();
+      if (wide || i < 2) label(a.id, a.x, a.y - 22, rgba(C.accent, 0.85));
+    });
+
+    // ataques y respuestas con estela
+    ctx.lineCap = "round";
+    packets.forEach(function (q) {
+      var col = q.st === "atk" ? C.accent : C.ok;
+      var alpha = q.st === "atk" ? 1 : Math.max(0, 1 - q.life / 70);
+      ctx.strokeStyle = rgba(col, 0.5 * alpha); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(q.px - q.vx * 3, q.py - q.vy * 3); ctx.lineTo(q.x, q.y); ctx.stroke();
+      ctx.fillStyle = rgba(col, alpha);
+      ctx.beginPath(); ctx.arc(q.x, q.y, 2.6, 0, Math.PI * 2); ctx.fill();
+    });
+    replies.forEach(function (r) {
+      var col = r.leak ? C.bad : C.muted;
+      ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(r.px - r.vx * 3, r.py - r.vy * 3); ctx.lineTo(r.x, r.y); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.leak ? 3.4 : 2.4, 0, Math.PI * 2); ctx.fill();
+    });
+    sparks.forEach(function (s) {
+      ctx.fillStyle = rgba(s.col, s.life);
+      ctx.fillRect(s.x - 1, s.y - 1, 2, 2);
+    });
+
+    // escudo del cursor
+    if (mouse.on) {
+      ctx.strokeStyle = rgba(C.ok, 0.7); ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, t * 0.02, t * 0.02 + Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(C.ok, 0.05);
+      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, 0, Math.PI * 2); ctx.fill();
+      label("ESCUDO", mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
+    }
+  }
+
+  // HUD
+  var el = { atk: document.getElementById("hx-atk"), blk: document.getElementById("hx-blk"), leak: document.getElementById("hx-leak"), ver: document.getElementById("hx-ver") };
+  function hud() { for (var k in el) if (el[k]) el[k].textContent = stats[k]; }
+
+  var btn = document.getElementById("hx-filter"), btnT = document.getElementById("hx-filter-t");
+  if (btn) btn.addEventListener("click", function () {
+    filter = !filter;
+    btn.setAttribute("aria-checked", filter ? "true" : "false");
+    btnT.textContent = "Filtro por cliente: " + (filter ? "sí" : "no");
+    stats = { atk: 0, blk: 0, leak: 0, ver: 0 }; hud();
+    core.pulse = 1;
+    if (reduce) { warm(); draw(); }
+  });
+
+  function pos(e) {
+    var r = sec.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true;
+  }
+  sec.addEventListener("pointermove", function (e) { pos(e); if (reduce) { step(); draw(); } });
+  sec.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") pos(e); });
+  sec.addEventListener("pointerleave", function () { mouse.on = false; mouse.x = mouse.y = -1e4; });
+
+  // bucle, en pausa cuando la cabecera no se ve o la pestaña está oculta
+  var visible = true, raf = 0, frame = 0;
+  function loop() {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    step(); draw();
+    if (++frame % 12 === 0) hud();
+    raf = requestAnimationFrame(loop);
+  }
+  function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  function warm() { for (var i = 0; i < 420; i++) step(); hud(); }
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); }).observe(sec);
+  }
+  document.addEventListener("visibilitychange", start);
+  new MutationObserver(function () { readColors(); if (reduce) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { readColors(); });
+  var rT = 0;
+  function onResize() { clearTimeout(rT); rT = setTimeout(function () { layout(); if (reduce) { warm(); draw(); } }, 120); }
+  if ("ResizeObserver" in window) new ResizeObserver(onResize).observe(sec); else window.addEventListener("resize", onResize);
+
+  readColors(); layout();
+  warm();          // arranca con la escena ya en marcha
+  draw();
+  var hint = document.getElementById("hx-hint");
+  if (!reduce && hint && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) hint.textContent = "Toca la escena: tu dedo es un escudo que desvía ataques. Activa el filtro por cliente para repetir la campaña con la defensa puesta.";
+  if (reduce && document.getElementById("hx-hint")) document.getElementById("hx-hint").textContent = "Animación en pausa por tu preferencia de movimiento reducido. Mueve el ratón para avanzar la escena o activa el filtro por cliente.";
+  start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { readColors(); });
 })();
 </script>
 </body>
