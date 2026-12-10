@@ -14,12 +14,12 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 
 ## 2. Resumen corto al principio de `entrega.md`
 
-- [ ] Añadir 5–6 líneas al principio con el formato del ejemplo de facturas del enunciado: el proceso, el diagrama simple, los modelos, la demora, el coste y las restricciones.
+- [x] Añadir 5–6 líneas al principio con el formato del ejemplo de facturas del enunciado: el proceso, el diagrama simple, los modelos, la demora, el coste y las restricciones.
 - Motivo: la entrega es mucho más larga que el ejemplo, y quien corrija tiene que ver de un vistazo que está todo.
 
 ## 3. Botón «Saltar la historia» en `entrega.html`
 
-- [ ] Añadir un enlace discreto en la portada y en el raíl de capítulos que lleve directamente a «Diagramas».
+- [x] Añadir un enlace discreto en la portada y en el raíl de capítulos que lleve directamente a «Diagramas».
 - Motivo: los 7 capítulos son unas 8 pantallas de scroll antes de llegar al contenido. La primera vez impresiona; la segunda vez molesta, sobre todo a quien corrige.
 
 ## 4. Versión para imprimir o exportar a PDF

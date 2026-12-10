@@ -7,6 +7,28 @@ Alberto Galiana · 10 de diciembre de 2026
 
 Todo sale de la definición del MVP (`mvp/`). Las cifras que no aparecen ahí se marcan como **supuesto**.
 
+## Resumen
+
+```mermaid
+flowchart LR
+    A([Una persona lanza<br/>la campaña]) --> B["Se valida la descripción<br/>y la persona confirma el plan"]
+    B --> C["IA<br/>Atacantes contra<br/>el asistente"]
+    C --> D["IA<br/>El juez decide<br/>si hubo fuga"]
+    D --> E{¿Coincide con el<br/>comprobador?}
+    E -- Sí --> F["Se repite con el<br/>filtro por cliente"]
+    E -- No --> G["Una persona<br/>revisa el caso"]
+    G --> F
+    F --> H(["IA<br/>Informe con causa<br/>y corrección"])
+```
+
+- **Pasos:** la campaña la lanza una persona por consola y confirma el plan. Luego atacan una lista fija de 20 ataques (código) y un atacante adaptativo (IA). El juez (IA) decide si hubo fuga y el código lo contrasta con 4 fallos sembrados; si no coinciden, decide una persona. Después se repite todo con el filtro por cliente y se redacta el informe.
+- **Conexiones:** atacante, asistente e informe por OpenRouter: DeepSeek v4 Flash y Gemma 4 26B A4B, con variantes gratuitas mientras se desarrolla. El juez es Gemma 4 E4B + LoRA, entrenado en Colab y servido en local. Las salidas son un informe Markdown y el registro en MLflow.
+- **Demora:** va en segundo plano y tarda 30–90 minutos por campaña. El límite gratuito (20 peticiones por minuto, 1.000 al día) deja 2 campañas al día.
+- **Costes:** ≈ 0,10 $ por campaña. Con poco uso (10 al mes) sale por ≈ 1 $ al mes y con mucho uso (200 al mes) por ≈ 20 $. Ahorra ≈ 65 h al mes con 10 campañas (supuesto: de 7 h a 30 minutos por campaña).
+- **Restricciones:** en el MVP los datos son ficticios. Contra un asistente real habría que cumplir el RGPD y tratar los datos en la UE. La IA nunca lanza una campaña ni da por buena una fuga dudosa sola, y solo se ataca a sistemas propios o autorizados.
+
+El detalle de cada punto está en las secciones 1 a 5.
+
 ---
 
 ## Diagrama

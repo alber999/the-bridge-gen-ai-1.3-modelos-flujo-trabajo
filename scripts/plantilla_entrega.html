@@ -562,6 +562,14 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .rail { position: absolute; z-index: 3; right: max(16px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
 .rail button { position: relative; width: 12px; height: 12px; padding: 0; border-radius: 50%; cursor: pointer; border: 1.5px solid var(--muted); background: transparent; transition: background .3s, transform .3s, border-color .3s; }
 .rail button.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+.rail-skip { position: relative; margin-top: 6px; width: 24px; height: 24px; margin-left: -6px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); border: 1px solid var(--line); background: var(--surface); text-decoration: none; transition: color .2s, border-color .2s; }
+.rail-skip:hover, .rail-skip:focus-visible { color: var(--accent); border-color: var(--accent); }
+.rail-skip svg { width: 14px; height: 14px; }
+.rail-skip span { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 .7rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.rail-skip:hover span, .rail-skip:focus-visible span { opacity: 1; }
+.skip-story { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font: 600 .82rem var(--font-body); color: var(--muted); text-decoration: none; border-bottom: 1px dashed var(--line); padding-bottom: 2px; pointer-events: auto; }
+.skip-story:hover, .skip-story:focus-visible { color: var(--accent); border-color: var(--accent); }
+.skip-story svg { width: 14px; height: 14px; }
 .rail button span { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 .7rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .rail button:hover span, .rail button:focus-visible span { opacity: 1; }
 .rail button.on span { color: var(--accent); }
@@ -671,6 +679,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <button type="button" data-go="4"><span>Supervisión</span></button>
         <button type="button" data-go="5"><span>Regresión</span></button>
         <button type="button" data-go="6"><span>Resultado</span></button>
+        <a class="rail-skip" href="#diagramas" aria-label="Saltar la historia e ir a los diagramas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l6 6 6-6M6 13l6 6 6-6"/></svg><span>Saltar la historia</span></a>
       </nav>
       <div class="chap-count" aria-hidden="true"><b id="st-n">00</b><span>/ 06</span></div>
     </div>
@@ -683,6 +692,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <p class="lede">Flujo de trabajo del MVP del banco de pruebas de seguridad: una campaña de <em>red teaming</em> de principio a fin. Qué hace el código y qué hace un modelo, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.</p>
           <div class="meta"><span>Alberto Galiana</span><span>10 de diciembre de 2026</span><span>Máster en IA generativa · The Bridge</span><span>Categoría del MVP: fuga de datos</span></div>
           <p class="cue"><span class="mouse" aria-hidden="true"></span>Desplázate para ver la campaña paso a paso · mueve el ratón: tu cursor es un escudo</p>
+          <a class="skip-story" href="#diagramas">Saltar la historia e ir al contenido <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l6 6 6-6M6 13l6 6 6-6"/></svg></a>
         </div>
       </article>
 
