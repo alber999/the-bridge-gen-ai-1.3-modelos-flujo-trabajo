@@ -204,7 +204,7 @@ class Diagram:
         out = [f'<rect x="{lx - w / 2:.1f}" y="{ly - h / 2:.1f}" width="{w:.1f}" height="{h}" rx="4" style="fill:{v("label-bg")}"/>']
         for i, l in enumerate(lines):
             out.append(f'<text x="{lx:.1f}" y="{ly - h / 2 + 13 + i * 15:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:{tone}">{escape(l)}</text>')
-        return "".join(out)
+        return '<g class="elabel">' + "".join(out) + "</g>"
 
     # --- draw.io ---
     def drawio(self):

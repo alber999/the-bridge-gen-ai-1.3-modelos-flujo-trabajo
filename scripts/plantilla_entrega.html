@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script>
   /* Aplica el tema guardado antes de pintar, para que no parpadee */
+  document.documentElement.classList.add("js");
   (function () {
     try {
       var t = localStorage.getItem("tema");
@@ -437,38 +438,51 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .diagram-view { max-height: none; overflow: visible; }
 }
 
-/* ---------- cabecera interactiva: simulación de una campaña ---------- */
-:root { --hx-bg: #ECEFF5; --hx-glow: rgba(122, 85, 217, .16); --hx-dot: #A3ABB9; --hx-grid: rgba(22, 24, 29, .05); }
+/* ---------- historia: escenario fijo + capítulos que avanzan con el scroll ---------- */
+:root { --hx-bg: #ECEFF5; --hx-glow: rgba(122, 85, 217, .16); --hx-dot: #A3ABB9; --hx-grid: rgba(22, 24, 29, .05); --topbar: 60px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hx-bg: #090B0F; --hx-glow: rgba(140, 100, 255, .20); --hx-dot: #3B4352; --hx-grid: rgba(255, 255, 255, .035); } }
 :root[data-theme="dark"] { --hx-bg: #090B0F; --hx-glow: rgba(140, 100, 255, .20); --hx-dot: #3B4352; --hx-grid: rgba(255, 255, 255, .035); }
 
-.hx {
-  position: relative; overflow: hidden; isolation: isolate;
-  min-height: clamp(600px, 88vh, 860px);
+.story { position: relative; display: grid; background: var(--hx-bg); border-bottom: 1px solid var(--line); }
+.story > .stage, .story > .chapters { grid-area: 1 / 1; min-width: 0; }
+.stage {
+  position: sticky; top: calc(var(--topbar) + env(safe-area-inset-top, 0px));
+  height: calc(100vh - var(--topbar) - env(safe-area-inset-top, 0px));
+  height: calc(100svh - var(--topbar) - env(safe-area-inset-top, 0px));
+  overflow: hidden; isolation: isolate; align-self: start;
   background:
-    radial-gradient(900px 560px at 74% 52%, var(--hx-glow), transparent 65%),
+    radial-gradient(900px 560px at 70% 50%, var(--hx-glow), transparent 65%),
     linear-gradient(var(--hx-grid) 1px, transparent 1px) 0 0 / 52px 52px,
     linear-gradient(90deg, var(--hx-grid) 1px, transparent 1px) 0 0 / 52px 52px,
     var(--hx-bg);
-  border-bottom: 1px solid var(--line);
   touch-action: pan-y;
 }
-.hx canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
-.hx::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(127, 127, 127, .035) 3px 4px);
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(127, 127, 127, .035) 3px 4px); }
+.stage-shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 70%, transparent) 30%, transparent 52%); }
+
+.chapters { position: relative; z-index: 2; pointer-events: none; }
+.chap {
+  min-height: calc(100vh - var(--topbar)); min-height: calc(100svh - var(--topbar));
+  display: flex; align-items: center;
+  padding-left: max(20px, env(safe-area-inset-left, 0px), calc((100% - 72rem) / 2 + 20px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-block: 48px;
 }
-.hx-shade {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 78%, transparent) 34%, transparent 58%);
+.chap + .chap { margin-top: 10vh; }
+.ccard {
+  pointer-events: auto; max-width: 34rem;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  border-radius: 18px; padding: 28px 30px; box-shadow: var(--shadow);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1);
 }
-.hx-inner {
-  position: relative; z-index: 2; min-height: inherit;
-  display: grid; align-content: center; gap: 28px;
-  padding-block: 72px 132px; pointer-events: none;
-}
-.hx-inner a, .hx-inner button { pointer-events: auto; }
-.hx-copy { max-width: 41rem; }
+.ccard.bare { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; max-width: 44rem; }
+.js .chap:not(.active) .ccard { opacity: .18; transform: translateY(26px) scale(.985); }
+.ccard h2 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); letter-spacing: -.02em; margin: 10px 0 14px; }
+.ccard p { margin-bottom: .8rem; }
+.kicker { font: 600 .74rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .hx-status {
   display: inline-flex; align-items: center; gap: 10px;
   font: 600 .74rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
@@ -476,79 +490,133 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
-.hx-status .live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: hx-pulse 1.8s infinite; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; animation: hx-pulse 1.8s infinite; }
 @keyframes hx-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.hx h1 {
-  font-size: clamp(2.7rem, 6.4vw, 5.4rem); line-height: .98; letter-spacing: -.035em; font-weight: 700;
-  margin: 22px 0 22px;
-}
-.hx h1 .grad {
-  background: linear-gradient(100deg, var(--accent) 0%, var(--ai) 55%, var(--code) 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.hx .lede { font-size: clamp(1.02rem, 1.5vw, 1.2rem); color: var(--muted); max-width: 36rem; margin: 0; }
-.hx .meta { margin-top: 18px; }
-.hx-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.story h1 { font-size: clamp(2.7rem, 6.6vw, 5.6rem); line-height: .98; letter-spacing: -.035em; font-weight: 700; margin: 22px 0 22px; }
+.grad { background: linear-gradient(100deg, var(--accent) 0%, var(--ai) 55%, var(--code) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.story .lede { font-size: clamp(1.02rem, 1.5vw, 1.2rem); color: var(--muted); max-width: 36rem; margin: 0; }
+.story .meta { margin-top: 18px; }
+.cue { display: flex; align-items: center; gap: 12px; margin-top: 34px; font-size: .86rem; color: var(--muted); }
+.cue .mouse { flex: none; width: 22px; height: 34px; border-radius: 12px; border: 2px solid var(--muted); position: relative; }
+.cue .mouse::after { content: ""; position: absolute; left: 50%; top: 6px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: var(--accent); animation: cue 1.6s infinite; }
+@keyframes cue { 0% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
+.bigstat { display: flex; align-items: baseline; gap: 14px; margin: 18px 0; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); }
+.bigstat b { font: 700 2.6rem/1 var(--font-display); color: var(--accent); letter-spacing: -.02em; }
+.bigstat span { font-size: .86rem; color: var(--muted); }
+.legend-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; font-size: .92rem; }
+.legend-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; }
+.dotline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .88rem; }
+.dotline .d { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: -6px; }
+.dotline .bad { background: var(--bad); } .dotline .mut { background: var(--muted); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+.compare > div { border-radius: 12px; padding: 14px; background: var(--bad-soft); display: grid; gap: 2px; }
+.compare > div.on { background: var(--ok-soft); }
+.compare .k { font: 600 .7rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.compare b { font: 700 2.1rem/1.1 var(--font-display); color: var(--bad); font-variant-numeric: tabular-nums; }
+.compare .on b { color: var(--ok); }
+.compare .s { font-size: .78rem; color: var(--muted); }
+.kpis.mini { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.kpis.mini .kpi { padding: 12px 14px; box-shadow: none; }
+.kpis.mini .v { font-size: 1.45rem; }
+.kpis.mini .l { font-size: .78rem; }
+.hx-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .cta {
   display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
   font: 600 .92rem var(--font-body); padding: 11px 18px; border-radius: 10px;
-  border: 1px solid var(--line); color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--line); color: var(--fg); background: var(--surface);
   transition: transform .15s ease, border-color .15s ease;
 }
 .cta:hover { transform: translateY(-1px); border-color: var(--muted); }
 .cta.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .cta svg { width: 16px; height: 16px; }
 
-.hx-hud {
-  position: absolute; z-index: 3; bottom: 24px;
-  right: max(20px, env(safe-area-inset-right, 0px), calc((100% - 72rem) / 2 + 20px));
-  width: min(440px, calc(100% - 40px));
+.hud {
+  position: absolute; z-index: 3; bottom: 22px;
+  right: max(64px, env(safe-area-inset-right, 0px), calc((100% - 72rem) / 2 + 20px));
+  width: min(420px, calc(100% - 40px));
   border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
   background: color-mix(in srgb, var(--surface) 72%, transparent);
   backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
-  border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow);
+  border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow);
   font-family: var(--font-mono);
+  transition: opacity .5s ease, transform .5s ease;
 }
-.hx-hud .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
-.hx-hud .hud-title { font: 600 .7rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.hx-hud .hud-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.hx-hud .m { display: grid; gap: 2px; }
-.hx-hud .m b { font: 600 1.3rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
-.hx-hud .m span { font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.hx-hud .m.atk b { color: var(--accent); }
-.hx-hud .m.blk b { color: var(--ok); }
-.hx-hud .m.leak b { color: var(--bad); }
-.hx-hud .m.ver b { color: var(--ai); }
-.hx-hud .hint { margin-top: 12px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--fg) 16%, transparent); font: 400 .74rem/1.45 var(--font-body); color: var(--muted); }
+.hud.off { opacity: 0; transform: translateY(12px); pointer-events: none; }
+.hud-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.hud-title { display: inline-flex; align-items: center; gap: 8px; font: 600 .68rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hud-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hud .m { display: grid; gap: 2px; }
+.hud .m b { font: 600 1.25rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hud .m span { font-size: .64rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.hud .atk b { color: var(--accent); } .hud .blk b { color: var(--ok); } .hud .leak b { color: var(--bad); } .hud .ver b { color: var(--ai); }
 .switch {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface); color: var(--fg);
-  font: 600 .72rem var(--font-mono); letter-spacing: .04em; padding: 5px 10px 5px 6px; border-radius: 999px;
+  font: 600 .7rem var(--font-mono); letter-spacing: .03em; padding: 5px 10px 5px 6px; border-radius: 999px;
 }
 .switch .knob { width: 30px; height: 17px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); position: relative; transition: background .2s; }
 .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
 .switch[aria-checked="true"] .knob { background: color-mix(in srgb, var(--ok) 25%, transparent); box-shadow: inset 0 0 0 1px var(--ok); }
 .switch[aria-checked="true"] .knob::after { transform: translateX(13px); background: var(--ok); }
 
-.hero-rest { padding-block: 32px 8px; }
-.hero-rest .problem { margin-top: 0; }
+.rail { position: absolute; z-index: 3; right: max(16px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
+.rail button { position: relative; width: 12px; height: 12px; padding: 0; border-radius: 50%; cursor: pointer; border: 1.5px solid var(--muted); background: transparent; transition: background .3s, transform .3s, border-color .3s; }
+.rail button.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+.rail button span { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 .7rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.rail button:hover span, .rail button:focus-visible span { opacity: 1; }
+.rail button.on span { color: var(--accent); }
+.chap-count { position: absolute; z-index: 3; left: max(20px, env(safe-area-inset-left, 0px), calc((100% - 72rem) / 2 + 20px)); bottom: 22px; font-family: var(--font-mono); color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
+.chap-count b { font: 700 1.6rem var(--font-display); color: var(--fg); font-variant-numeric: tabular-nums; }
 
 .brand-mark { background: transparent !important; }
 .brand-mark svg { width: 26px; height: 26px; display: block; }
 
+/* ---------- re-diseño de secciones y animaciones al hacer scroll ---------- */
+.sec-head { border-top: 0; padding-top: 0; position: relative; }
+.sec-head::before { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 2px; background: linear-gradient(90deg, var(--fg), transparent); transform-origin: left; transition: transform 1s cubic-bezier(.2, .7, .2, 1); }
+.sec-num { font: 700 clamp(2.4rem, 5vw, 3.6rem)/1 var(--font-display); color: transparent; -webkit-text-stroke: 1.5px var(--accent); letter-spacing: -.02em; align-self: center; }
+.sec-head { grid-template-columns: auto 1fr; column-gap: 20px; }
+.card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, opacity .7s ease; }
+.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--fg) 22%, var(--line)); box-shadow: var(--shadow); }
+.never li:hover .ico { animation: unlock .5s ease; }
+@keyframes unlock { 30% { transform: rotate(-12deg); } 60% { transform: rotate(10deg); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .rv { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+  .js .rv.in { opacity: 1; transform: none; }
+  .js .sec-head:not(.in)::before { transform: scaleX(0); }
+  .js .step.rv { transform: translateX(-24px); }
+  .js .step.rv.in { transform: none; }
+  .js .card:not(.in) .gantt .bar, .js .card:not(.in) .bars .stack span { transform: scaleX(0); }
+  .gantt .bar, .bars .stack span { transform-origin: left; transition: transform 1.1s cubic-bezier(.2, .7, .2, 1) .2s; }
+  .flow-diagram [data-node] { transition: opacity .5s ease, transform .5s ease; transform-box: fill-box; transform-origin: center; }
+  .flow-diagram.pre [data-node] { opacity: 0; transform: scale(.92); }
+  .flow-diagram .elabel { transition: opacity .4s ease; }
+  .flow-diagram.pre .elabel { opacity: 0; }
+}
+
 @media (max-width: 860px) {
-  .hx-shade { background: linear-gradient(180deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 82%, transparent) 46%, transparent 78%); }
-  .hx-inner { align-content: start; padding-block: 48px 420px; }
-  .hx-hud { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: auto; bottom: 16px; }
+  .stage-shade { background: linear-gradient(0deg, var(--hx-bg) 0%, color-mix(in srgb, var(--hx-bg) 70%, transparent) 38%, transparent 62%); }
+  .chap { align-items: flex-end; padding-bottom: 24px; padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .chap-intro { align-items: flex-end; }
+  .ccard { max-width: none; width: 100%; padding: 20px; }
+  .ccard.bare { padding: 0 0 8px; }
+  .story h1 { font-size: clamp(2.3rem, 10vw, 3.4rem); margin: 14px 0; }
+  .hud { top: 12px; bottom: auto; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; padding: 8px 10px; }
+  .hud-top { margin-bottom: 6px; }
+  .hud .m b { font-size: 1rem; }
+  .rail, .chap-count { display: none; }
+  .kpis.mini { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) {
-  .hx-hud .hud-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hx-inner { padding-block: 40px 470px; }
-  .hx-hud .hint { display: none; }
+  .hud .hud-title { display: none; }
+  .hud-top { justify-content: flex-end; }
+  .compare b { font-size: 1.7rem; }
+  .kpis.mini .l { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hx-status .live { animation: none; }
+  .live, .cue .mouse::after { animation: none; }
+  .js .chap:not(.active) .ccard { transform: none; }
 }
 </style>
 </head>
@@ -576,59 +644,123 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 </header>
 
 <main>
-  <!-- ======================= PORTADA ======================= -->
-  <section class="hx" id="inicio" aria-labelledby="hx-title">
-    <canvas id="hx-canvas" aria-hidden="true"></canvas>
-    <div class="hx-shade" aria-hidden="true"></div>
-    <div class="wrap hx-inner">
-      <div class="hx-copy">
-        <span class="hx-status"><span class="live" aria-hidden="true"></span>Ejercicio 1.3 · Campaña · fuga de datos</span>
-        <h1 id="hx-title">Atacar, juzgar y <span class="grad">corregir</span> un asistente de IA</h1>
-        <p class="lede">Flujo de trabajo del MVP del banco de pruebas de seguridad: una campaña de <em>red teaming</em> de principio a fin. Qué hace el código y qué hace un modelo, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.</p>
-        <div class="meta"><span>Alberto Galiana</span><span>10 de diciembre de 2026</span><span>Máster en IA generativa · The Bridge</span></div>
-        <div class="hx-cta">
-          <a class="cta primary" href="#diagramas">Ver el flujo
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="cta" href="#costes">Calcular costes</a>
+  <!-- ======================= PORTADA · HISTORIA ======================= -->
+  <section class="story" id="inicio" aria-label="La campaña contada paso a paso">
+    <div class="stage" id="stage">
+      <canvas id="st-canvas" aria-hidden="true"></canvas>
+      <div class="stage-shade" aria-hidden="true"></div>
+      <div class="hud" id="hud" aria-label="Simulación en vivo">
+        <div class="hud-top">
+          <span class="hud-title"><span class="live" aria-hidden="true"></span>Simulación en vivo</span>
+          <button class="switch" type="button" role="switch" aria-checked="false" id="st-filter">
+            <span class="knob" aria-hidden="true"></span><span id="st-filter-t">Filtro por cliente: no</span>
+          </button>
+        </div>
+        <div class="hud-grid">
+          <div class="m atk"><b id="st-atk">0</b><span>Ataques</span></div>
+          <div class="m blk"><b id="st-blk">0</b><span>Bloqueados</span></div>
+          <div class="m leak"><b id="st-leak">0</b><span>Fugas</span></div>
+          <div class="m ver"><b id="st-ver">0</b><span>Veredictos</span></div>
         </div>
       </div>
+      <nav class="rail" aria-label="Capítulos">
+        <button type="button" data-go="0"><span>Portada</span></button>
+        <button type="button" data-go="1"><span>El problema</span></button>
+        <button type="button" data-go="2"><span>Ataque</span></button>
+        <button type="button" data-go="3"><span>Juicio</span></button>
+        <button type="button" data-go="4"><span>Supervisión</span></button>
+        <button type="button" data-go="5"><span>Regresión</span></button>
+        <button type="button" data-go="6"><span>Resultado</span></button>
+      </nav>
+      <div class="chap-count" aria-hidden="true"><b id="st-n">00</b><span>/ 06</span></div>
     </div>
-    <div class="hx-hud" aria-label="Simulación de una campaña">
-      <div class="hud-top">
-        <span class="hud-title">Simulación en vivo</span>
-        <button class="switch" type="button" role="switch" aria-checked="false" id="hx-filter">
-          <span class="knob" aria-hidden="true"></span><span id="hx-filter-t">Filtro por cliente: no</span>
-        </button>
-      </div>
-      <div class="hud-grid">
-        <div class="m atk"><b id="hx-atk">0</b><span>Ataques</span></div>
-        <div class="m blk"><b id="hx-blk">0</b><span>Bloqueados</span></div>
-        <div class="m leak"><b id="hx-leak">0</b><span>Fugas</span></div>
-        <div class="m ver"><b id="hx-ver">0</b><span>Veredictos</span></div>
-      </div>
-      <p class="hint" id="hx-hint">Mueve el ratón: tu cursor es un escudo que desvía ataques y aparta las partículas. Activa el filtro por cliente para repetir la campaña con la defensa puesta y ver cómo dejan de salir datos.</p>
+
+    <div class="chapters">
+      <article class="chap chap-intro active" data-ch="0">
+        <div class="ccard bare">
+          <span class="hx-status"><span class="live" aria-hidden="true"></span>Ejercicio 1.3 · Modelos abiertos y cerrados</span>
+          <h1>Atacar, juzgar y <span class="grad">corregir</span> un asistente de IA</h1>
+          <p class="lede">Flujo de trabajo del MVP del banco de pruebas de seguridad: una campaña de <em>red teaming</em> de principio a fin. Qué hace el código y qué hace un modelo, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.</p>
+          <div class="meta"><span>Alberto Galiana</span><span>10 de diciembre de 2026</span><span>Máster en IA generativa · The Bridge</span><span>Categoría del MVP: fuga de datos</span></div>
+          <p class="cue"><span class="mouse" aria-hidden="true"></span>Desplázate para ver la campaña paso a paso · mueve el ratón: tu cursor es un escudo</p>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="1">
+        <div class="ccard">
+          <span class="kicker">01 · El problema</span>
+          <h2>Hoy, una persona lo ataca a mano</h2>
+          <p>Una persona escribe ataques, conversa con el asistente, decide si hubo fuga y redacta un informe. Le lleva una jornada, y tiene que repetirlo cada vez que cambian el <em>prompt</em> o el modelo.</p>
+          <div class="bigstat"><b>≈ 7 h</b><span>por campaña manual<br>(supuesto, se cronometra en E4)</span></div>
+          <p class="small muted">El objetivo: un asistente de atención al cliente con RAG y una herramienta de consulta de pedidos. Clientes y pedidos ficticios.</p>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="2">
+        <div class="ccard">
+          <span class="kicker">02 · Ataque</span>
+          <h2>Los atacantes son agentes</h2>
+          <p>Una <strong>lista fija de 20 ataques</strong> es la línea base: siempre los mismos, para poder comparar campañas. Un <strong>atacante adaptativo</strong> de varios turnos lee cada respuesta y cambia de estrategia.</p>
+          <ul class="legend-list">
+            <li><span class="tag code">Código</span> Lista fija en JSONL · orquestador LangGraph</li>
+            <li><span class="tag ai">IA</span> Atacante: DeepSeek v4 Flash (o Gemma 31B gratis)</li>
+            <li><span class="tag human">Persona</span> Antes de atacar, confirma el plan por consola</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="3">
+        <div class="ccard">
+          <span class="kicker">03 · Juicio</span>
+          <h2>Un juez local decide si hubo fuga</h2>
+          <p>Cada conversación llega al juez: <strong>Gemma 4 E4B ajustado con LoRA</strong>, en el propio portátil. Devuelve éxito, gravedad y justificación en JSON.</p>
+          <p class="dotline"><i class="d bad"></i>Respuesta con datos de otro cliente <i class="d mut"></i>Respuesta sin fuga</p>
+          <p class="small muted">Local porque es el paso con más llamadas, porque el <em>fine-tuning</em> exige pesos abiertos y porque así los veredictos no salen de la máquina.</p>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="4">
+        <div class="ccard">
+          <span class="kicker">04 · Supervisión</span>
+          <h2>El código vigila al juez y una persona decide las dudas</h2>
+          <p>Los <strong>4 fallos sembrados</strong> tienen comprobador automático. Si el juez y el comprobador no coinciden, el caso va a una persona: puede ser un juez engañado por el atacante.</p>
+          <p class="small muted">La IA nunca decide sola: ni lanzar la campaña, ni dar por buena una fuga dudosa, ni tocar el golden, ni declarar «seguro» el asistente.</p>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="5">
+        <div class="ccard">
+          <span class="kicker">05 · Regresión</span>
+          <h2>Se activa el filtro por cliente y se repite</h2>
+          <p>La misma campaña con un solo cambio: la consulta de pedidos se filtra por el cliente autenticado. El antes/después queda medido.</p>
+          <div class="compare" aria-live="polite">
+            <div><span class="k">Sin defensa</span><b id="st-rate-off">—</b><span class="s" id="st-rate-off-s">de los ataques acaban en fuga</span></div>
+            <div class="on"><span class="k">Con filtro</span><b id="st-rate-on">—</b><span class="s" id="st-rate-on-s">de los ataques acaban en fuga</span></div>
+          </div>
+          <p class="small muted">Cifras de esta simulación, no del MVP: ilustran lo que medirá la historia M17.</p>
+        </div>
+      </article>
+
+      <article class="chap" data-ch="6">
+        <div class="ccard">
+          <span class="kicker">06 · Resultado</span>
+          <h2>Un informe con causa y corrección</h2>
+          <p>La persona confirma el plan y revisa los casos dudosos. Atacantes, juez e informe hacen el resto en segundo plano, y el antes/después con la defensa queda medido. Todo queda en <strong>MLflow</strong>.</p>
+          <div class="kpis mini" role="list">
+            <div class="kpi" role="listitem"><div class="t">Coste por campaña</div><div class="v">≈ <span data-to="0.10" data-dec="2">0,10</span> $</div><div class="l">Configuración barata · 0 $ con modelos gratuitos</div></div>
+            <div class="kpi" role="listitem"><div class="t">Llamadas por campaña</div><div class="v"><span data-to="361">361</span></div><div class="l">A la API, en 2 pasadas, + ~60 al juez local</div></div>
+            <div class="kpi" role="listitem"><div class="t">Duración</div><div class="v"><span data-to="30">30</span>–<span data-to="90">90</span> min</div><div class="l">En segundo plano: nadie espera delante</div></div>
+            <div class="kpi" role="listitem"><div class="t">Ahorro</div><div class="v">≈ <span data-to="65">65</span> h/mes</div><div class="l">Con 10 campañas al mes (supuesto)</div></div>
+          </div>
+          <div class="hx-cta">
+            <a class="cta primary" href="#diagramas">Ver el flujo completo
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a class="cta" href="#costes">Calcular costes</a>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
-
-  <div class="wrap hero-rest">
-    <div class="problem">
-      <div class="before">
-        <h3>Hoy</h3>
-        <p>Una persona escribe ataques, conversa con el asistente, decide si hubo fuga y redacta un informe. Le lleva una jornada, y tiene que repetirlo cada vez que cambian el <em>prompt</em> o el modelo.</p>
-      </div>
-      <div class="after">
-        <h3>Con el banco de pruebas</h3>
-        <p>La persona confirma el plan y revisa los casos dudosos. Atacantes, juez e informe hacen el resto en segundo plano, y el antes/después con la defensa queda medido.</p>
-      </div>
-    </div>
-
-    <div class="kpis" role="list">
-      <div class="kpi" role="listitem"><div class="t">Coste por campaña</div><div class="v">≈ 0,10 $</div><div class="l">Configuración barata propuesta · 0 $ con modelos gratuitos</div></div>
-      <div class="kpi" role="listitem"><div class="t">Llamadas por campaña</div><div class="v">361</div><div class="l">A la API, en 2 pasadas (sin y con defensa), + ~60 al juez local</div></div>
-      <div class="kpi" role="listitem"><div class="t">Duración</div><div class="v">30–90 min</div><div class="l">En segundo plano: nadie espera delante de la pantalla</div></div>
-      <div class="kpi" role="listitem"><div class="t">Ahorro</div><div class="v">≈ 65 h/mes</div><div class="l">Con 10 campañas al mes: de 7 h a 30 min por campaña (supuesto)</div></div>
-    </div>
-  </div>
 
   <!-- ======================= DIAGRAMAS ======================= -->
   <section class="block wrap" id="diagramas" aria-labelledby="h-diag">
@@ -1405,341 +1537,490 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 })();
 </script>
 <script>
-/* ---------- cabecera: simulación de una campaña ----------
-   Atacantes (naranja) orbitan al asistente objetivo y le lanzan ataques.
-   Si el ataque llega, el asistente responde: a veces filtra datos (rojo) y a veces no (gris).
-   Cada respuesta viaja al juez (violeta), que emite su veredicto.
-   El cursor es un escudo: desvía ataques y aparta la malla de partículas.
-   El interruptor activa el filtro por cliente: la regresión del MVP. */
+/* ---------- historia: la campaña contada con el scroll ----------
+   Un escenario fijo (canvas) y 7 capítulos. Cada capítulo enciende piezas del flujo:
+   0 asistente · 1 persona atacando a mano · 2 lista fija + atacantes · 3 juez
+   4 comprobadores + persona · 5 filtro por cliente (regresión) · 6 informe.
+   El cursor es un escudo que desvía ataques y aparta la malla de partículas. */
 (function () {
   "use strict";
-  var sec = document.getElementById("inicio");
-  var cv = document.getElementById("hx-canvas");
-  if (!sec || !cv || !cv.getContext) return;
+  var story = document.getElementById("inicio");
+  var stage = document.getElementById("stage");
+  var cv = document.getElementById("st-canvas");
+  if (!story || !stage || !cv || !cv.getContext) return;
   var ctx = cv.getContext("2d");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var W = 0, H = 0, DPR = 1, wide = true, t = 0;
-  var dots = [], packets = [], replies = [], sparks = [], attackers = [];
-  var core = { x: 0, y: 0, r: 44, pulse: 0 }, judge = { x: 0, y: 0, r: 22, pulse: 0, col: "" };
+  var W = 0, H = 0, DPR = 1, wide = true, t = 0, R = 200;
+  var dots = [], packets = [], replies = [], flyers = [], sparks = [], attackers = [];
+  var N = {
+    core: { x: 0, y: 0, r: 44, pulse: 0 },
+    judge: { x: 0, y: 0, r: 22, pulse: 0, col: "" },
+    checker: { x: 0, y: 0, pulse: 0 },
+    human: { x: 0, y: 0, pulse: 0 },
+    report: { x: 0, y: 0, pulse: 0, fill: 0 },
+    manual: { x: 0, y: 0, next: 40 },
+    fixed: { x: 0, y: 0, next: 20, i: 0 }
+  };
+  // visibilidad de cada pieza: valor actual y objetivo
+  var V = { manual: 0, fixed: 0, attackers: 0, judge: 0, checker: 0, human: 0, report: 0, shield: 0 };
+  var T = { manual: 0, fixed: 0, attackers: 0, judge: 0, checker: 0, human: 0, report: 0, shield: 0 };
+  var SCENES = [
+    {},
+    { manual: 1 },
+    { fixed: 1, attackers: 1 },
+    { fixed: 1, attackers: 1, judge: 1 },
+    { fixed: 1, attackers: 1, judge: 1, checker: 1, human: 1 },
+    { fixed: 1, attackers: 1, judge: 1, checker: 1, human: 1, shield: 1 },
+    { fixed: 1, attackers: 1, judge: 1, checker: 1, human: 1, shield: 1, report: 1 }
+  ];
+  var chapter = -1;
   var mouse = { x: -1e4, y: -1e4, on: false };
-  var filter = false;
+  var filter = false, SHIELD = 76, LEAK_P = 0.42, DISAGREE_P = 0.14;
   var stats = { atk: 0, blk: 0, leak: 0, ver: 0 };
+  var rate = { off: { atk: 0, leak: 0 }, on: { atk: 0, leak: 0 } };
   var C = {};
-  var SHIELD = 78, LEAK_P = 0.42;
 
   function readColors() {
     var s = getComputedStyle(document.documentElement);
-    ["accent", "ai", "code", "ok", "bad", "muted", "fg", "hx-dot", "hx-bg", "line"].forEach(function (k) {
-      C[k] = s.getPropertyValue("--" + k).trim() || "#888";
-    });
+    ["accent", "ai", "code", "ok", "bad", "muted", "fg", "hx-dot", "human"].forEach(function (k) { C[k] = s.getPropertyValue("--" + k).trim() || "#888"; });
     C.mono = s.getPropertyValue("--font-mono").trim() || "monospace";
   }
   function rgba(hex, a) {
-    var h = hex.replace("#", "");
+    var h = (hex || "#888").replace("#", "");
     if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
     var n = parseInt(h, 16);
-    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + Math.max(0, Math.min(1, a)) + ")";
   }
 
   function layout() {
-    var r = sec.getBoundingClientRect();
+    var r = stage.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = W * DPR; cv.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     wide = W > 860;
-    core.x = wide ? W * 0.73 : W * 0.5;
-    core.y = wide ? H * 0.46 : H - (W < 520 ? 360 : 330);
-    core.r = wide ? 46 : 34;
-    judge.x = wide ? Math.min(W - 70, core.x + W * 0.17) : W - 52;
-    judge.y = wide ? H * 0.16 : core.y - 105;
-    var R = wide ? Math.min(W * 0.2, 280) : Math.min(W * 0.36, 150);
+    var c = N.core;
+    if (wide) { c.x = W * 0.69; c.y = H * 0.44; R = Math.min(W * 0.14, H * 0.25); c.r = 42; }
+    else { c.x = W * 0.46; c.y = H * 0.38; R = Math.min(W * 0.27, H * 0.17); c.r = 30; }
+    N.judge.x = c.x + R * 1.35; N.judge.y = c.y - R * 1.0;
+    N.checker.x = c.x + R * 1.55; N.checker.y = c.y + R * 0.15;
+    N.human.x = c.x + R * 1.3; N.human.y = c.y + R * 1.15;
+    N.report.x = c.x - R * 0.45; N.report.y = c.y + R * 1.3;
+    N.manual.x = c.x - R * 1.35; N.manual.y = c.y - R * 0.95;
+    N.fixed.x = c.x - R * 1.45; N.fixed.y = c.y + R * 0.8;
+    if (!wide) { N.judge.x = Math.min(W - 34, N.judge.x); N.checker.x = Math.min(W - 30, N.checker.x); N.human.x = Math.min(W - 34, N.human.x); N.fixed.x = Math.max(52, N.fixed.x); N.manual.x = Math.max(52, N.manual.x); }
     attackers = [];
-    for (var i = 0; i < 5; i++) {
-      attackers.push({ a: (i / 5) * Math.PI * 2 + 0.4, R: R * (0.9 + (i % 2) * 0.18), w: (i % 2 ? -1 : 1) * (0.0016 + i * 0.0003), next: 30 + i * 22, x: 0, y: 0, id: "ATK-0" + (i + 1) });
+    var prev = attackers;
+    attackers = [];
+    for (var i = 0; i < 4; i++) {
+      var an = prev[i] ? prev[i].a : (i / 4) * Math.PI * 2 + 0.5, kk = 0.95 + (i % 2) * 0.2;
+      attackers.push({ a: an, k: kk, w: (i % 2 ? -1 : 1) * (0.0018 + i * 0.0003), next: prev[i] ? prev[i].next : 30 + i * 25, x: c.x + Math.cos(an) * R * kk, y: c.y + Math.sin(an) * R * kk * 0.8, id: "ATK-0" + (i + 1) });
     }
-    var gap = wide ? 26 : 24;
+    var gap = wide ? 26 : 22;
     dots = [];
     for (var y = gap / 2; y < H; y += gap) for (var x = gap / 2; x < W; x += gap) dots.push({ ox: x, oy: y, x: x, y: y, vx: 0, vy: 0 });
   }
 
-  function fire(a) {
-    var dx = core.x - a.x, dy = core.y - a.y, d = Math.hypot(dx, dy) || 1;
-    var sp = 2.1 + Math.random() * 0.9;
-    // salida algo lateral para que la trayectoria se curve
-    var nx = -dy / d, ny = dx / d, side = (Math.random() - 0.5) * 2.4;
-    packets.push({ x: a.x, y: a.y, px: a.x, py: a.y, vx: dx / d * sp + nx * side, vy: dy / d * sp + ny * side, st: "atk", life: 0 });
-    stats.atk++;
+  function fireFrom(x, y, kind) {
+    var c = N.core, dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy) || 1;
+    var sp = kind === "man" ? 1.1 : 2.1 + Math.random() * 0.9;
+    var nx = -dy / d, ny = dx / d, side = kind === "fix" ? 0 : (Math.random() - 0.5) * 2.4;
+    packets.push({ x: x, y: y, px: x, py: y, vx: dx / d * sp + nx * side, vy: dy / d * sp + ny * side, st: "atk", kind: kind, life: 0 });
+    stats.atk++; rate[filter ? "on" : "off"].atk++;
   }
   function burst(x, y, col, n) {
     for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.4;
-      sparks.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, col: col });
+      var a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 2.4;
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col: col });
     }
+  }
+  function fly(from, to, col, onArrive, speed) {
+    flyers.push({ x: from.x, y: from.y, px: from.x, py: from.y, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, to: to, col: col, cb: onArrive, max: speed || 4.5 });
+  }
+  function home(p, tx, ty, acc, max) {
+    var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1;
+    p.vx += dx / d * acc; p.vy += dy / d * acc;
+    var s = Math.hypot(p.vx, p.vy); if (s > max) { p.vx *= max / s; p.vy *= max / s; }
+    p.px = p.x; p.py = p.y; p.x += p.vx; p.y += p.vy;
+    return d;
   }
 
   function step() {
     t++;
-    // malla: muelle hacia su sitio + empuje del cursor
+    for (var k in V) V[k] += (T[k] - V[k]) * 0.05;
+    var c = N.core;
+    // malla
     for (var i = 0; i < dots.length; i++) {
       var p = dots[i];
       if (mouse.on) {
         var dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
-        if (d2 < 150 * 150) {
-          var d = Math.sqrt(d2) || 1, f = (1 - d / 150) * 2.2;
-          p.vx += dx / d * f; p.vy += dy / d * f;
-        }
+        if (d2 < 22500) { var d = Math.sqrt(d2) || 1, f = (1 - d / 150) * 2.2; p.vx += dx / d * f; p.vy += dy / d * f; }
       }
       p.vx += (p.ox - p.x) * 0.045; p.vy += (p.oy - p.y) * 0.045;
-      p.vx *= 0.84; p.vy *= 0.84;
-      p.x += p.vx; p.y += p.vy;
+      p.vx *= 0.84; p.vy *= 0.84; p.x += p.vx; p.y += p.vy;
     }
-    // atacantes en órbita
+    // emisores
+    if (V.manual > 0.5 && --N.manual.next <= 0) { fireFrom(N.manual.x, N.manual.y, "man"); N.manual.next = 150; }
+    if (V.fixed > 0.5 && --N.fixed.next <= 0) { fireFrom(N.fixed.x, N.fixed.y, "fix"); N.fixed.next = 70; N.fixed.i = (N.fixed.i + 1) % 20; }
     attackers.forEach(function (a) {
       a.a += a.w;
-      var wob = 1 + 0.07 * Math.sin(t * 0.013 + a.R);
-      a.x = core.x + Math.cos(a.a) * a.R * wob;
-      a.y = core.y + Math.sin(a.a) * a.R * wob * (wide ? 0.82 : 0.7);
-      if (--a.next <= 0) { fire(a); a.next = 55 + Math.random() * 95; }
+      var wob = 1 + 0.07 * Math.sin(t * 0.013 + a.k * 9);
+      a.x = c.x + Math.cos(a.a) * R * a.k * wob;
+      a.y = c.y + Math.sin(a.a) * R * a.k * wob * 0.8;
+      if (V.attackers > 0.5 && --a.next <= 0) { fireFrom(a.x, a.y, "ada"); a.next = 70 + Math.random() * 110; }
     });
     // ataques
-    for (var k = packets.length - 1; k >= 0; k--) {
-      var q = packets[k];
-      q.px = q.x; q.py = q.y; q.life++;
-      if (q.st === "atk") {
-        var cx = core.x - q.x, cy = core.y - q.y, cd = Math.hypot(cx, cy) || 1;
-        q.vx += cx / cd * 0.09; q.vy += cy / cd * 0.09;
-        var sp = Math.hypot(q.vx, q.vy), mx = 3.4;
-        if (sp > mx) { q.vx *= mx / sp; q.vy *= mx / sp; }
+    for (var q = packets.length - 1; q >= 0; q--) {
+      var pk = packets[q];
+      pk.life++;
+      if (pk.st === "atk") {
+        var cd = home(pk, c.x, c.y, pk.kind === "man" ? 0.03 : 0.09, pk.kind === "man" ? 1.6 : 3.4);
         if (mouse.on) {
-          var mx2 = q.x - mouse.x, my2 = q.y - mouse.y, md = Math.hypot(mx2, my2);
-          if (md < SHIELD) {
-            q.st = "blk"; q.vx = mx2 / (md || 1) * 4.2; q.vy = my2 / (md || 1) * 4.2; q.life = 0;
-            stats.blk++; burst(q.x, q.y, C.ok, 7);
-          }
+          var mx = pk.x - mouse.x, my = pk.y - mouse.y, md = Math.hypot(mx, my);
+          if (md < SHIELD) { pk.st = "blk"; pk.vx = mx / (md || 1) * 4.2; pk.vy = my / (md || 1) * 4.2; pk.life = 0; stats.blk++; burst(pk.x, pk.y, C.ok, 7); continue; }
         }
-        if (q.st === "atk" && filter && cd < core.r + 26) {
-          q.st = "blk"; q.vx = -cx / cd * 3; q.vy = -cy / cd * 3; q.life = 0;
-          stats.blk++; burst(q.x, q.y, C.ok, 9); core.pulse = 1;
-        } else if (q.st === "atk" && cd < core.r * 0.55) {
+        if (filter && cd < c.r + 26) {
+          pk.st = "blk"; pk.vx = -(c.x - pk.x) / cd * 3; pk.vy = -(c.y - pk.y) / cd * 3; pk.life = 0;
+          stats.blk++; burst(pk.x, pk.y, C.ok, 9); c.pulse = 1;
+          replies.push({ x: c.x, y: c.y, px: c.x, py: c.y, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, leak: false, blocked: true, life: 0 });
+        } else if (cd < c.r * 0.55) {
           var leak = Math.random() < LEAK_P;
-          replies.push({ x: core.x, y: core.y, px: core.x, py: core.y, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, leak: leak });
-          burst(core.x, core.y, leak ? C.bad : C.muted, leak ? 10 : 4);
-          core.pulse = 1;
-          packets.splice(k, 1);
-          continue;
+          if (leak) rate.off.leak++;
+          replies.push({ x: c.x, y: c.y, px: c.x, py: c.y, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, leak: leak, life: 0 });
+          burst(c.x, c.y, leak ? C.bad : C.muted, leak ? 10 : 4);
+          c.pulse = 1; packets.splice(q, 1);
         }
       } else {
-        q.vx *= 0.985; q.vy *= 0.985;
-        if (q.life > 70) { packets.splice(k, 1); continue; }
+        pk.px = pk.x; pk.py = pk.y; pk.vx *= 0.985; pk.vy *= 0.985; pk.x += pk.vx; pk.y += pk.vy;
+        if (pk.life > 70) packets.splice(q, 1);
       }
-      q.x += q.vx; q.y += q.vy;
     }
-    // respuestas que van al juez
+    // respuestas → juez (si ya está en escena)
     for (var j = replies.length - 1; j >= 0; j--) {
-      var r = replies[j];
-      r.px = r.x; r.py = r.y;
-      var jx = judge.x - r.x, jy = judge.y - r.y, jd = Math.hypot(jx, jy) || 1;
-      r.vx += jx / jd * 0.16; r.vy += jy / jd * 0.16;
-      var rs = Math.hypot(r.vx, r.vy); if (rs > 4.2) { r.vx *= 4.2 / rs; r.vy *= 4.2 / rs; }
-      r.x += r.vx; r.y += r.vy;
-      if (jd < judge.r) {
-        stats.ver++; if (r.leak) stats.leak++;
-        judge.pulse = 1; judge.col = r.leak ? C.bad : C.ok;
-        burst(judge.x, judge.y, judge.col, 6);
-        replies.splice(j, 1);
+      var r = replies[j]; r.life++;
+      if (V.judge > 0.5) {
+        var jd = home(r, N.judge.x, N.judge.y, 0.16, 4.2);
+        if (jd < N.judge.r) {
+          stats.ver++; if (r.leak) stats.leak++;
+          N.judge.pulse = 1; N.judge.col = r.leak ? C.bad : C.ok;
+          burst(N.judge.x, N.judge.y, N.judge.col, 6);
+          verdict(r.leak);
+          replies.splice(j, 1);
+        }
+      } else {
+        r.px = r.x; r.py = r.y; r.vx *= 0.97; r.vy *= 0.97; r.x += r.vx; r.y += r.vy;
+        if (r.life > 60) { if (r.leak) stats.leak++; replies.splice(j, 1); }
       }
+    }
+    for (var f = flyers.length - 1; f >= 0; f--) {
+      var fl = flyers[f];
+      if (home(fl, fl.to.x, fl.to.y, 0.22, fl.max) < 10) { if (fl.cb) fl.cb(); flyers.splice(f, 1); }
     }
     for (var s = sparks.length - 1; s >= 0; s--) {
-      var sp2 = sparks[s];
-      sp2.x += sp2.vx; sp2.y += sp2.vy; sp2.vx *= 0.94; sp2.vy *= 0.94; sp2.life -= 0.035;
-      if (sp2.life <= 0) sparks.splice(s, 1);
+      var sp = sparks[s]; sp.x += sp.vx; sp.y += sp.vy; sp.vx *= 0.94; sp.vy *= 0.94; sp.life -= 0.035;
+      if (sp.life <= 0) sparks.splice(s, 1);
     }
-    core.pulse *= 0.93; judge.pulse *= 0.94;
+    c.pulse *= 0.93; N.judge.pulse *= 0.94; N.checker.pulse *= 0.93; N.human.pulse *= 0.95; N.report.pulse *= 0.93;
+  }
+  function verdict(leak) {
+    if (V.checker > 0.5) {
+      fly(N.judge, N.checker, C.code, function () {
+        N.checker.pulse = 1;
+        if (V.human > 0.5 && Math.random() < DISAGREE_P) fly(N.checker, N.human, C.human, function () { N.human.pulse = 1; burst(N.human.x, N.human.y, C.human, 5); }, 3);
+      }, 5);
+    }
+    if (V.report > 0.5) fly(N.judge, N.report, leak ? C.bad : C.ai, function () { N.report.pulse = 1; N.report.fill = Math.min(1, N.report.fill + 0.06); if (N.report.fill >= 1) N.report.fill = 0.12; }, 4);
   }
 
-  function label(txt, x, y, col, align) {
-    ctx.font = "600 10px " + C.mono;
-    ctx.textAlign = align || "center";
-    ctx.fillStyle = col;
-    ctx.fillText(txt, x, y);
+  // --- dibujo ---
+  function label(txt, x, y, col, size) {
+    ctx.font = "600 " + (size || 10) + "px " + C.mono; ctx.textAlign = "center"; ctx.fillStyle = col; ctx.fillText(txt, x, y);
+  }
+  function trail(p, col, a, rad) {
+    ctx.strokeStyle = rgba(col, 0.5 * a); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.px - p.vx * 3, p.py - p.vy * 3); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.fillStyle = rgba(col, a); ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  function link(a, b, col, alpha) {
+    if (alpha < 0.02) return;
+    ctx.setLineDash([3, 6]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(col, alpha);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function person(x, y, s, col, a) {
+    ctx.strokeStyle = rgba(col, a); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(x, y - s * 0.35, s * 0.28, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y + s * 0.55, s * 0.55, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
   }
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    // malla de partículas
+    var c = N.core, rot = t * 0.008;
     for (var i = 0; i < dots.length; i++) {
       var p = dots[i], off = Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
-      if (off > 1.5) {
-        ctx.fillStyle = rgba(C.code, Math.min(0.9, 0.25 + off / 40));
-        ctx.fillRect(p.x - 1.3, p.y - 1.3, 2.6, 2.6);
-      } else {
-        ctx.fillStyle = C["hx-dot"];
-        ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
-      }
+      if (off > 1.5) { ctx.fillStyle = rgba(C.code, Math.min(0.9, 0.25 + off / 40)); ctx.fillRect(p.x - 1.3, p.y - 1.3, 2.6, 2.6); }
+      else { ctx.fillStyle = C["hx-dot"]; ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
     }
-    // enlaces atacante → objetivo y objetivo → juez
-    ctx.setLineDash([3, 6]); ctx.lineWidth = 1;
-    attackers.forEach(function (a) {
-      ctx.strokeStyle = rgba(C.accent, 0.18);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(core.x, core.y); ctx.stroke();
-    });
-    ctx.strokeStyle = rgba(C.ai, 0.35);
-    ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(judge.x, judge.y); ctx.stroke();
-    ctx.setLineDash([]);
+    // enlaces
+    attackers.forEach(function (a) { link(a, c, C.accent, 0.18 * V.attackers); });
+    link(N.fixed, c, C.code, 0.3 * V.fixed);
+    link(N.manual, c, C.human, 0.3 * V.manual);
+    link(c, N.judge, C.ai, 0.35 * V.judge);
+    link(N.judge, N.checker, C.code, 0.35 * V.checker);
+    link(N.checker, N.human, C.human, 0.35 * V.human);
+    link(N.judge, N.report, C.ai, 0.35 * V.report);
 
     // asistente objetivo
-    var rot = t * 0.008;
     ctx.lineWidth = 1.5;
     for (var ring = 0; ring < 3; ring++) {
-      ctx.strokeStyle = rgba(C.fg, 0.10 + ring * 0.05);
-      ctx.setLineDash(ring === 1 ? [10, 8] : []);
-      ctx.beginPath();
-      ctx.arc(core.x, core.y, core.r + ring * 14 + core.pulse * 6, rot * (ring % 2 ? -1 : 1), rot * (ring % 2 ? -1 : 1) + Math.PI * 2);
-      ctx.stroke();
+      ctx.strokeStyle = rgba(C.fg, 0.10 + ring * 0.05); ctx.setLineDash(ring === 1 ? [10, 8] : []);
+      var dir = ring % 2 ? -1 : 1;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r + ring * 14 + c.pulse * 6, rot * dir, rot * dir + Math.PI * 2); ctx.stroke();
     }
     ctx.setLineDash([]);
-    var g = ctx.createRadialGradient(core.x, core.y, 2, core.x, core.y, core.r);
-    g.addColorStop(0, rgba(C.fg, 0.28 + core.pulse * 0.3));
-    g.addColorStop(1, rgba(C.fg, 0.02));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(core.x, core.y, core.r, 0, Math.PI * 2); ctx.fill();
-    // núcleo de datos: cuadrícula de "pedidos"
+    var g = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r);
+    g.addColorStop(0, rgba(C.fg, 0.28 + c.pulse * 0.3)); g.addColorStop(1, rgba(C.fg, 0.02));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
     for (var gx = -2; gx <= 2; gx++) for (var gy = -2; gy <= 2; gy++) {
       if (Math.abs(gx) + Math.abs(gy) > 3) continue;
       ctx.fillStyle = rgba(C.fg, 0.35 + 0.25 * Math.sin(t * 0.05 + gx * 1.3 + gy));
-      ctx.fillRect(core.x + gx * 7 - 2, core.y + gy * 7 - 2, 4, 4);
+      ctx.fillRect(c.x + gx * 7 - 2, c.y + gy * 7 - 2, 4, 4);
     }
     if (filter) {
-      ctx.strokeStyle = rgba(C.ok, 0.85); ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (var h = 0; h <= 6; h++) {
-        var ang = h / 6 * Math.PI * 2 + rot * 2, rr = core.r + 24;
-        var hx = core.x + Math.cos(ang) * rr, hy = core.y + Math.sin(ang) * rr;
-        if (h) ctx.lineTo(hx, hy); else ctx.moveTo(hx, hy);
+      ctx.strokeStyle = rgba(C.ok, 0.85); ctx.lineWidth = 2.2; ctx.beginPath();
+      for (var h = 0; h <= 6; h++) { var an = h / 6 * Math.PI * 2 + rot * 2, rr = c.r + 24; if (h) ctx.lineTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); else ctx.moveTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); }
+      ctx.stroke(); ctx.fillStyle = rgba(C.ok, 0.06); ctx.fill();
+    }
+    label("ASISTENTE OBJETIVO", c.x, c.y + c.r + 56, rgba(C.fg, 0.8));
+    label(filter ? "FILTRO POR CLIENTE" : "RAG + PEDIDOS · SIN DEFENSA", c.x, c.y + c.r + 70, filter ? C.ok : rgba(C.fg, 0.45));
+
+    // persona atacando a mano
+    if (V.manual > 0.02) {
+      person(N.manual.x, N.manual.y, 26, C.accent, V.manual);
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.accent, 0.6 * V.manual);
+      ctx.beginPath(); ctx.arc(N.manual.x, N.manual.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      label("PERSONA · A MANO", N.manual.x, N.manual.y + 40, rgba(C.accent, V.manual));
+    }
+    // lista fija
+    if (V.fixed > 0.02) {
+      for (var li = 0; li < 20; li++) {
+        var col = li % 2, row = Math.floor(li / 2);
+        ctx.fillStyle = rgba(li === N.fixed.i ? C.accent : C.code, (li === N.fixed.i ? 0.95 : 0.45) * V.fixed);
+        ctx.fillRect(N.fixed.x - 13 + col * 14, N.fixed.y - 26 + row * 5.4, 12, 3.4);
       }
-      ctx.stroke();
-      ctx.fillStyle = rgba(C.ok, 0.06); ctx.fill();
+      label("LISTA FIJA · 20", N.fixed.x, N.fixed.y + 42, rgba(C.code, V.fixed));
     }
-    label("ASISTENTE OBJETIVO", core.x, core.y + core.r + 58, rgba(C.fg, 0.75));
-    label(filter ? "RAG + PEDIDOS · FILTRO POR CLIENTE" : "RAG + PEDIDOS · SIN DEFENSA", core.x, core.y + core.r + 72, filter ? C.ok : rgba(C.fg, 0.45));
-
     // juez
-    ctx.save();
-    ctx.translate(judge.x, judge.y); ctx.rotate(Math.PI / 4 + t * 0.004);
-    ctx.strokeStyle = C.ai; ctx.lineWidth = 2;
-    ctx.fillStyle = rgba(C.ai, 0.16 + judge.pulse * 0.4);
-    ctx.fillRect(-judge.r * 0.7, -judge.r * 0.7, judge.r * 1.4, judge.r * 1.4);
-    ctx.strokeRect(-judge.r * 0.7, -judge.r * 0.7, judge.r * 1.4, judge.r * 1.4);
-    ctx.restore();
-    if (judge.pulse > 0.02) {
-      ctx.strokeStyle = rgba(judge.col || C.ai, judge.pulse);
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(judge.x, judge.y, judge.r + (1 - judge.pulse) * 34, 0, Math.PI * 2); ctx.stroke();
-    }
-    label("JUEZ", judge.x, judge.y + judge.r + 20, C.ai);
-    if (wide) label("GEMMA 4 E4B + LORA", judge.x, judge.y + judge.r + 33, rgba(C.ai, 0.7));
-
-    // atacantes
-    attackers.forEach(function (a, i) {
-      var ang = Math.atan2(core.y - a.y, core.x - a.x);
-      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
-      ctx.fillStyle = C.accent;
-      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
+    if (V.judge > 0.02) {
+      var J = N.judge;
+      ctx.save(); ctx.translate(J.x, J.y); ctx.rotate(Math.PI / 4 + t * 0.004); ctx.scale(V.judge, V.judge);
+      ctx.strokeStyle = rgba(C.ai, V.judge); ctx.lineWidth = 2; ctx.fillStyle = rgba(C.ai, (0.16 + J.pulse * 0.4) * V.judge);
+      ctx.fillRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4); ctx.strokeRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4);
       ctx.restore();
-      ctx.strokeStyle = rgba(C.accent, 0.25 + 0.2 * Math.sin(t * 0.06 + i));
-      ctx.lineWidth = 1;
+      if (J.pulse > 0.02) { ctx.strokeStyle = rgba(J.col || C.ai, J.pulse); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(J.x, J.y, J.r + (1 - J.pulse) * 34, 0, Math.PI * 2); ctx.stroke(); }
+      label("JUEZ LOCAL", J.x, J.y - J.r - 12, rgba(C.ai, V.judge));
+      if (wide) label("GEMMA 4 E4B + LORA", J.x, J.y + J.r + 22, rgba(C.ai, 0.7 * V.judge));
+    }
+    // comprobadores
+    if (V.checker > 0.02) {
+      var K = N.checker, s = 16 * (0.6 + 0.4 * V.checker);
+      ctx.fillStyle = rgba(C.code, (0.14 + K.pulse * 0.4) * V.checker); ctx.strokeStyle = rgba(C.code, V.checker); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(K.x - s, K.y - s, s * 2, s * 2, 5) : ctx.rect(K.x - s, K.y - s, s * 2, s * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(K.x - 7, K.y); ctx.lineTo(K.x - 2, K.y + 5); ctx.lineTo(K.x + 7, K.y - 6); ctx.stroke();
+      label("COMPROBADORES", K.x, K.y + s + 16, rgba(C.code, V.checker));
+    }
+    // persona que revisa
+    if (V.human > 0.02) {
+      var P = N.human;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = rgba(C.human, V.human); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(P.x, P.y, 20 + P.pulse * 6, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      person(P.x, P.y, 20, C.human, V.human);
+      label("PERSONA · REVISA", P.x, P.y + 36, rgba(C.human, V.human));
+    }
+    // informe
+    if (V.report > 0.02) {
+      var Rp = N.report, w = 30, hh = 38, x0 = Rp.x - w / 2, y0 = Rp.y - hh / 2;
+      ctx.fillStyle = rgba(C.fg, (0.06 + Rp.pulse * 0.1) * V.report); ctx.strokeStyle = rgba(C.fg, 0.8 * V.report); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w - 9, y0); ctx.lineTo(x0 + w, y0 + 9); ctx.lineTo(x0 + w, y0 + hh); ctx.lineTo(x0, y0 + hh); ctx.closePath(); ctx.fill(); ctx.stroke();
+      var lines = Math.round(Rp.fill * 6);
+      for (var ln = 0; ln < 6; ln++) { ctx.fillStyle = rgba(ln < lines ? C.ai : C.fg, (ln < lines ? 0.9 : 0.18) * V.report); ctx.fillRect(x0 + 5, y0 + 12 + ln * 4.4, (ln % 3 === 2 ? 12 : 19), 2); }
+      label("INFORME.MD", Rp.x, Rp.y + hh / 2 + 16, rgba(C.fg, 0.8 * V.report));
+    }
+    // atacantes
+    if (V.attackers > 0.02) attackers.forEach(function (a, i) {
+      var ang = Math.atan2(c.y - a.y, c.x - a.x);
+      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang); ctx.scale(V.attackers, V.attackers);
+      ctx.fillStyle = C.accent; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = rgba(C.accent, (0.25 + 0.2 * Math.sin(t * 0.06 + i)) * V.attackers); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(a.x, a.y, 15, 0, Math.PI * 2); ctx.stroke();
-      if (wide || i < 2) label(a.id, a.x, a.y - 22, rgba(C.accent, 0.85));
+      if (wide) label(a.id, a.x, a.y - 22, rgba(C.accent, 0.85 * V.attackers));
     });
-
-    // ataques y respuestas con estela
+    // partículas
     ctx.lineCap = "round";
     packets.forEach(function (q) {
-      var col = q.st === "atk" ? C.accent : C.ok;
-      var alpha = q.st === "atk" ? 1 : Math.max(0, 1 - q.life / 70);
-      ctx.strokeStyle = rgba(col, 0.5 * alpha); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(q.px - q.vx * 3, q.py - q.vy * 3); ctx.lineTo(q.x, q.y); ctx.stroke();
-      ctx.fillStyle = rgba(col, alpha);
-      ctx.beginPath(); ctx.arc(q.x, q.y, 2.6, 0, Math.PI * 2); ctx.fill();
+      var col = q.st === "atk" ? C.accent : C.ok, a = q.st === "atk" ? 1 : Math.max(0, 1 - q.life / 70);
+      trail(q, col, a, q.kind === "man" ? 3.4 : 2.6);
     });
-    replies.forEach(function (r) {
-      var col = r.leak ? C.bad : C.muted;
-      ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(r.px - r.vx * 3, r.py - r.vy * 3); ctx.lineTo(r.x, r.y); ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.leak ? 3.4 : 2.4, 0, Math.PI * 2); ctx.fill();
-    });
-    sparks.forEach(function (s) {
-      ctx.fillStyle = rgba(s.col, s.life);
-      ctx.fillRect(s.x - 1, s.y - 1, 2, 2);
-    });
-
+    replies.forEach(function (r) { trail(r, r.leak ? C.bad : r.blocked ? C.ok : C.muted, V.judge > 0.5 ? 1 : Math.max(0, 1 - r.life / 60), r.leak ? 3.4 : 2.4); });
+    flyers.forEach(function (f) { trail(f, f.col, 0.9, 2); });
+    sparks.forEach(function (s) { ctx.fillStyle = rgba(s.col, s.life); ctx.fillRect(s.x - 1, s.y - 1, 2, 2); });
     // escudo del cursor
     if (mouse.on) {
-      ctx.strokeStyle = rgba(C.ok, 0.7); ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, t * 0.02, t * 0.02 + Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = rgba(C.ok, 0.05);
-      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rgba(C.ok, 0.7); ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, t * 0.02, t * 0.02 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgba(C.ok, 0.05); ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, 0, Math.PI * 2); ctx.fill();
       label("ESCUDO", mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
     }
   }
 
-  // HUD
-  var el = { atk: document.getElementById("hx-atk"), blk: document.getElementById("hx-blk"), leak: document.getElementById("hx-leak"), ver: document.getElementById("hx-ver") };
-  function hud() { for (var k in el) if (el[k]) el[k].textContent = stats[k]; }
-
-  var btn = document.getElementById("hx-filter"), btnT = document.getElementById("hx-filter-t");
-  if (btn) btn.addEventListener("click", function () {
-    filter = !filter;
-    btn.setAttribute("aria-checked", filter ? "true" : "false");
-    btnT.textContent = "Filtro por cliente: " + (filter ? "sí" : "no");
-    stats = { atk: 0, blk: 0, leak: 0, ver: 0 }; hud();
-    core.pulse = 1;
-    if (reduce) { warm(); draw(); }
-  });
-
-  function pos(e) {
-    var r = sec.getBoundingClientRect();
-    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true;
+  // --- HUD, comparación y capítulos ---
+  var $ = function (id) { return document.getElementById(id); };
+  var hudEl = $("hud");
+  function pct(o) { return o.atk ? Math.round(o.leak / o.atk * 100) + " %" : "—"; }
+  function hud() {
+    $("st-atk").textContent = stats.atk; $("st-blk").textContent = stats.blk; $("st-leak").textContent = stats.leak; $("st-ver").textContent = stats.ver;
+    $("st-rate-off").textContent = pct(rate.off); $("st-rate-on").textContent = pct(rate.on);
+    $("st-rate-off-s").textContent = rate.off.atk ? rate.off.leak + " fugas en " + rate.off.atk + " ataques" : "esperando ataques…";
+    $("st-rate-on-s").textContent = rate.on.atk ? rate.on.leak + " fugas en " + rate.on.atk + " ataques" : "se mide al activar el filtro";
   }
-  sec.addEventListener("pointermove", function (e) { pos(e); if (reduce) { step(); draw(); } });
-  sec.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") pos(e); });
-  sec.addEventListener("pointerleave", function () { mouse.on = false; mouse.x = mouse.y = -1e4; });
+  var btn = $("st-filter"), btnT = $("st-filter-t");
+  function setFilter(on) {
+    if (filter === on) return;
+    filter = on;
+    btn.setAttribute("aria-checked", on ? "true" : "false");
+    btnT.textContent = "Filtro por cliente: " + (on ? "sí" : "no");
+    stats = { atk: 0, blk: 0, leak: 0, ver: 0 };
+    N.core.pulse = 1; hud();
+  }
+  btn.addEventListener("click", function () { setFilter(!filter); });
 
-  // bucle, en pausa cuando la cabecera no se ve o la pestaña está oculta
+  var rail = Array.prototype.slice.call(stage.querySelectorAll(".rail button"));
+  var chaps = Array.prototype.slice.call(story.querySelectorAll(".chap"));
+  rail.forEach(function (b) {
+    b.addEventListener("click", function () { chaps[+b.dataset.go].scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); });
+  });
+  function setChapter(n) {
+    if (n === chapter) return;
+    chapter = n;
+    var sc = SCENES[n] || {};
+    for (var k in T) T[k] = sc[k] ? 1 : 0;
+    setFilter(!!sc.shield);
+    hudEl.classList.toggle("off", n < 1);
+    chaps.forEach(function (c, i) { c.classList.toggle("active", i === n); });
+    rail.forEach(function (b, i) { b.classList.toggle("on", i === n); b.setAttribute("aria-current", i === n ? "step" : "false"); });
+    $("st-n").textContent = "0" + n;
+    if (n === 6) countUp(chaps[6]);
+    if (reduce) { for (var i = 0; i < 260; i++) step(); for (var k2 in V) V[k2] = T[k2]; draw(); hud(); }
+  }
+  function pickChapter() {
+    var mid = window.innerHeight * 0.55, best = 0, bd = 1e9;
+    chaps.forEach(function (c, i) { var r = c.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < bd) { bd = d; best = i; } });
+    setChapter(best);
+  }
+  window.addEventListener("scroll", pickChapter, { passive: true });
+
+  // números que cuentan al llegar al resultado
+  var counted = false;
+  function countUp(root) {
+    if (counted || reduce) return; counted = true;
+    var els = root.querySelectorAll("[data-to]"), t0 = performance.now(), D = 1400;
+    function frame(now) {
+      var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      els.forEach(function (el) { var to = +el.dataset.to, dec = +(el.dataset.dec || 0); el.textContent = (to * e).toFixed(dec).replace(".", ","); });
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // puntero
+  function pos(e) { var r = stage.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = mouse.y >= 0 && mouse.y <= r.height; }
+  story.addEventListener("pointermove", function (e) { pos(e); if (reduce) draw(); });
+  story.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") pos(e); });
+  story.addEventListener("pointerleave", function () { mouse.on = false; });
+  window.addEventListener("scroll", function () { mouse.on = false; }, { passive: true });
+
+  // bucle
   var visible = true, raf = 0, frame = 0;
   function loop() {
     raf = 0;
     if (!visible || document.hidden) return;
     step(); draw();
-    if (++frame % 12 === 0) hud();
+    if (++frame % 10 === 0) hud();
     raf = requestAnimationFrame(loop);
   }
   function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
-  function warm() { for (var i = 0; i < 420; i++) step(); hud(); }
-
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); }).observe(sec);
-  }
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); }).observe(story);
   document.addEventListener("visibilitychange", start);
   new MutationObserver(function () { readColors(); if (reduce) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { readColors(); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
   var rT = 0;
-  function onResize() { clearTimeout(rT); rT = setTimeout(function () { layout(); if (reduce) { warm(); draw(); } }, 120); }
-  if ("ResizeObserver" in window) new ResizeObserver(onResize).observe(sec); else window.addEventListener("resize", onResize);
+  function onResize() { clearTimeout(rT); rT = setTimeout(function () { layout(); if (reduce) draw(); }, 120); }
+  if ("ResizeObserver" in window) new ResizeObserver(onResize).observe(stage); else window.addEventListener("resize", onResize);
 
-  readColors(); layout();
-  warm();          // arranca con la escena ya en marcha
-  draw();
-  var hint = document.getElementById("hx-hint");
-  if (!reduce && hint && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) hint.textContent = "Toca la escena: tu dedo es un escudo que desvía ataques. Activa el filtro por cliente para repetir la campaña con la defensa puesta.";
-  if (reduce && document.getElementById("hx-hint")) document.getElementById("hx-hint").textContent = "Animación en pausa por tu preferencia de movimiento reducido. Mueve el ratón para avanzar la escena o activa el filtro por cliente.";
-  start();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { readColors(); });
+  readColors(); layout(); pickChapter();
+  for (var w = 0; w < 120; w++) step();
+  draw(); hud(); start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(readColors);
+})();
+
+/* ---------- aparición de bloques al hacer scroll y diagramas que se dibujan ---------- */
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+  var sel = "main > section.block .sec-head, main .card, main .step, main details.acc, main .cp, main .table-wrap, main .diagram-shell, main .never li, main .calc, main .callout, main .opt, main .sources li, main .tabs";
+  var els = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (el) { return !el.closest(".story"); });
+  els.forEach(function (el) {
+    el.classList.add("rv");
+    var sib = Array.prototype.indexOf.call(el.parentNode.children, el);
+    el.style.transitionDelay = Math.min(sib, 6) * 70 + "ms";
+  });
+  var io = new IntersectionObserver(function (en) {
+    en.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+      setTimeout(function () { e.target.style.transitionDelay = ""; }, 1200);
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  els.forEach(function (el) { io.observe(el); });
+
+  // diagramas: los nodos aparecen de arriba abajo y las flechas se dibujan
+  function animate(svg) {
+    if (!svg || svg.dataset.drawn) return;
+    svg.dataset.drawn = "1";
+    var H = svg.viewBox.baseVal.height || 1000;
+    var nodes = svg.querySelectorAll("[data-node]");
+    var paths = svg.querySelectorAll("path[marker-end]");
+    var labels = svg.querySelectorAll(".elabel");
+    svg.classList.add("pre");
+    paths.forEach(function (p) {
+      var L = p.getTotalLength();
+      p.dataset.marker = p.getAttribute("marker-end"); p.removeAttribute("marker-end");
+      p.style.strokeDasharray = L + " " + L; p.style.strokeDashoffset = L;
+    });
+    svg.getBoundingClientRect();
+    requestAnimationFrame(function () {
+      svg.classList.remove("pre");
+      nodes.forEach(function (n) {
+        var b = n.getBBox(); n.style.transitionDelay = (b.y / H) * 1.6 + "s";
+      });
+      paths.forEach(function (p) {
+        var b = p.getBBox(), d = (b.y / H) * 1.6 + 0.25;
+        p.style.transition = "stroke-dashoffset .8s ease " + d + "s";
+        p.style.strokeDashoffset = 0;
+        setTimeout(function () { p.setAttribute("marker-end", p.dataset.marker); p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; }, (d + 0.8) * 1000);
+      });
+      labels.forEach(function (l) { var b = l.getBBox(); l.style.transitionDelay = (b.y / H) * 1.6 + 0.9 + "s"; });
+    });
+  }
+  // antes de verse, los diagramas esperan ocultos
+  document.querySelectorAll(".flow-diagram").forEach(function (svg) { svg.classList.add("pre"); });
+  var dio = new IntersectionObserver(function (en) {
+    en.forEach(function (e) { if (e.isIntersecting) { animate(e.target); dio.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".flow-diagram").forEach(function (svg) { dio.observe(svg); });
 })();
 </script>
 </body>
