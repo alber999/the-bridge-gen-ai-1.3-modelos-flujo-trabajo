@@ -9,7 +9,7 @@ Planificación de principio a fin del MVP del Capstone, el **banco de pruebas mu
 - las restricciones;
 - los diagramas del flujo.
 
-🌐 **Entrega navegable:** [`entrega.html`](entrega.html). Ábrela en el navegador: tiene tema claro y oscuro, diagramas ampliables y una calculadora de costes.
+🌐 **Entrega navegable:** [ver en GitHub Pages](https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html) · fuente: [`entrega.html`](entrega.html). Tiene tema claro y oscuro, diagramas ampliables y una calculadora de costes.
 📄 **Versión en texto:** [`entrega.md`](entrega.md)
 
 | Ruta                            | Contenido                                                                          |
