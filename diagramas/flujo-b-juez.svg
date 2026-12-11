@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1104" width="980" height="1104" role="img" aria-labelledby="flujo-b-juez-t" class="flow-diagram" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1104" width="980" height="1104" role="img" aria-labelledby="flujo-b-juez-t" class="flow-diagram" data-lang="es" lang="es" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
 <title id="flujo-b-juez-t">Flujo B · Preparar y validar el juez (una vez, antes de las campañas)</title>
 <defs>
 <marker id="flujo-b-juez-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--dg-edge, #7A8290)"/></marker>

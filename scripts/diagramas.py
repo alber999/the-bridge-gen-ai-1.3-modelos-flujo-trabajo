@@ -5,16 +5,32 @@
                               como valor por defecto, así que se ve bien suelta y, incrustada en
                               entrega.html, sigue el tema claro/oscuro de la página.
 
-- entrega.html                : la entrega navegable, con los dos SVG incrustados
-                              (plantilla en scripts/plantilla_entrega.html)
+- diagramas/<nombre>.en.*     : lo mismo en inglés (textos en scripts/traduccion_en.json)
+
+- entrega.html                : la entrega navegable, con los SVG incrustados en los dos idiomas y la
+                              traducción al inglés de la página (plantilla en scripts/plantilla_entrega.html).
+                              Avisa de los textos de la plantilla que no tienen traducción.
 
 Uso: python3 scripts/diagramas.py
 """
+import json
+import sys
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "diagramas"
+TR = json.loads((ROOT / "scripts" / "traduccion_en.json").read_text(encoding="utf-8"))
+
+
+def tr(s, lang):
+    """Texto de un diagrama en el idioma pedido. En inglés, falla si falta la traducción."""
+    if lang == "es" or not s:
+        return s
+    if s not in TR["diagramas"]:
+        sys.exit(f"Falta la traducción al inglés del texto del diagrama: {s!r} (scripts/traduccion_en.json)")
+    return TR["diagramas"][s]
 
 # Carriles verticales: quién hace cada paso
 HEADER = 64
@@ -115,13 +131,14 @@ class Diagram:
         return LANES[-1][3] + LANES[-1][4], h
 
     # --- SVG ---
-    def svg(self):
+    def svg(self, lang="es"):
         W, H = self.size()
-        p = self.name
+        p = self.name + ("" if lang == "es" else "-" + lang)
+        T = lambda s: tr(s, lang)
         v = lambda k: f"var(--dg-{k}, {LIGHT[k]})"
         o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}" '
-             f'role="img" aria-labelledby="{p}-t" class="flow-diagram" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">',
-             f'<title id="{p}-t">{escape(self.title)}</title>',
+             f'role="img" aria-labelledby="{p}-t" class="flow-diagram" data-lang="{lang}" lang="{lang}" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">',
+             f'<title id="{p}-t">{escape(T(self.title))}</title>',
              '<defs>',
              f'<marker id="{p}-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
              f'<path d="M0,0 L10,5 L0,10 z" style="fill:{v("edge")}"/></marker>',
@@ -130,13 +147,13 @@ class Diagram:
             o.append(f'<rect x="{x}" y="0" width="{w}" height="{H:.0f}" style="fill:{v("lane-a" if i % 2 == 0 else "lane-b")}"/>')
             if i:
                 o.append(f'<line x1="{x}" y1="0" x2="{x}" y2="{H:.0f}" style="stroke:{v("lane-line")}" stroke-width="1"/>')
-            o.append(f'<text x="{x + w / 2}" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:{v("text")}">{escape(t)}</text>')
-            o.append(f'<text x="{x + w / 2}" y="47" text-anchor="middle" font-size="11.5" style="fill:{v("sub")}">{escape(sub)}</text>')
+            o.append(f'<text x="{x + w / 2}" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:{v("text")}">{escape(T(t))}</text>')
+            o.append(f'<text x="{x + w / 2}" y="47" text-anchor="middle" font-size="11.5" style="fill:{v("sub")}">{escape(T(sub))}</text>')
         o.append(f'<line x1="0" y1="{HEADER}" x2="{W:.0f}" y2="{HEADER}" style="stroke:{v("lane-line")}" stroke-width="1"/>')
         for g in self.groups:
             o.append(f'<rect x="{g["x"]:.0f}" y="{g["y"]:.0f}" width="{g["w"]:.0f}" height="{g["h"]:.0f}" rx="10" '
                      f'style="fill:{v("group-fill")};stroke:{v("group-stroke")}" stroke-dasharray="4 3"/>')
-            o.append(f'<text x="{g["x"] + 12:.0f}" y="{g["y"] + 19:.0f}" font-size="12" font-weight="600" style="fill:{v("sub")}">{escape(g["title"])}</text>')
+            o.append(f'<text x="{g["x"] + 12:.0f}" y="{g["y"] + 19:.0f}" font-size="12" font-weight="600" style="fill:{v("sub")}">{escape(T(g["title"]))}</text>')
         for e in self.edges:
             pts = self.path(e)
             d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
@@ -146,14 +163,14 @@ class Diagram:
         for n in self.nodes.values():
             if n["kind"] == "group":
                 continue
-            o.append(self.svg_node(n, v))
+            o.append(self.svg_node(n, v, T))
         for e in self.edges:
             if e["label"]:
-                o.append(self.svg_label(e, v))
+                o.append(self.svg_label(e, v, T))
         o.append('</svg>')
         return "\n".join(o)
 
-    def svg_node(self, n, v):
+    def svg_node(self, n, v, T):
         k = n["kind"]
         cx, cy, w, h = n["cx"], n["cy"], n["w"], n["h"]
         x, y = cx - w / 2, cy - h / 2
@@ -172,7 +189,7 @@ class Diagram:
         else:
             dash = ' stroke-dasharray="6 4"' if k == "human" else ""
             shape = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" {st} {sw}{dash}/>'
-        lines = [(t, True) for t in n["title"].split("\n")] + [(t, False) for t in n["sub"].split("\n") if t]
+        lines = [(t, True) for t in T(n["title"]).split("\n")] + [(t, False) for t in T(n["sub"]).split("\n") if t]
         lh = [16 if b else 14.5 for _, b in lines]
         ty = cy - sum(lh) / 2 + 11.5 + (4 if k == "data" else 0)
         txt = []
@@ -182,14 +199,14 @@ class Diagram:
             else:
                 txt.append(f'<text x="{cx}" y="{ty:.1f}" text-anchor="middle" font-size="11.5" style="fill:{v("sub")}">{escape(t)}</text>')
             ty += dh
-        badge = {"ai": "IA", "human": "", "code": ""}.get(k, "")
+        badge = {"ai": T("IA"), "human": "", "code": ""}.get(k, "")
         b = ""
         if badge:
             b = (f'<rect x="{x + w - 30}" y="{y - 9}" width="26" height="17" rx="8.5" style="fill:{v("ai-stroke")}"/>'
                  f'<text x="{x + w - 17}" y="{y + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{badge}</text>')
         return f'<g data-node="{n["id"]}">{shape}{"".join(txt)}{b}</g>'
 
-    def svg_label(self, e, v):
+    def svg_label(self, e, v, T):
         pts = self.path(e)
         if e["lpos"]:
             lx, ly = e["lpos"]
@@ -198,7 +215,7 @@ class Diagram:
             (x1, y1), (x2, y2) = max(segs, key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
             lx, ly = (x1 + x2) / 2, (y1 + y2) / 2
         tone = {"yes": v("yes"), "no": v("no")}.get(e["tone"], v("sub"))
-        lines = e["label"].split("\n")
+        lines = T(e["label"]).split("\n")
         w = max(len(l) for l in lines) * 6.4 + 12
         h = 15 * len(lines) + 4
         out = [f'<rect x="{lx - w / 2:.1f}" y="{ly - h / 2:.1f}" width="{w:.1f}" height="{h}" rx="4" style="fill:{v("label-bg")}"/>']
@@ -207,18 +224,19 @@ class Diagram:
         return '<g class="elabel">' + "".join(out) + "</g>"
 
     # --- draw.io ---
-    def drawio(self):
+    def drawio(self, lang="es"):
         W, H = self.size()
+        T = lambda s: tr(s, lang)
         c = ['<mxfile host="scripts/diagramas.py"><diagram name="%s" id="%s"><mxGraphModel adaptiveColors="auto" dx="0" dy="0" grid="1" gridSize="10" '
-             'page="1" pageWidth="%d" pageHeight="%d"><root><mxCell id="0"/><mxCell id="1" parent="0"/>' % (escape(self.title), self.name, W, H)]
+             'page="1" pageWidth="%d" pageHeight="%d"><root><mxCell id="0"/><mxCell id="1" parent="0"/>' % (escape(T(self.title)), self.name, W, H)]
         L = LIGHT
         for i, (lid, t, sub, x, w) in enumerate(LANES):
-            val = escape(f"<b>{t}</b><br><font style=\"font-size:11px\" color=\"{L['sub']}\">{sub}</font>")
+            val = escape(f"<b>{T(t)}</b><br><font style=\"font-size:11px\" color=\"{L['sub']}\">{T(sub)}</font>")
             c.append(f'<mxCell id="lane-{lid}" value="{val}" style="swimlane;html=1;startSize={HEADER};horizontal=1;fillColor={L["lane-a"] if i % 2 == 0 else L["lane-b"]};'
                      f'swimlaneFillColor={L["lane-a"] if i % 2 == 0 else L["lane-b"]};strokeColor={L["lane-line"]};fontColor={L["text"]};fontSize=15;container=0;collapsible=0;movable=0;" vertex="1" parent="1">'
                      f'<mxGeometry x="{x}" y="0" width="{w}" height="{H:.0f}" as="geometry"/></mxCell>')
         for g in self.groups:
-            c.append(f'<mxCell id="{g["id"]}" value="{escape(g["title"])}" style="rounded=1;arcSize=6;html=1;dashed=1;fillColor={L["group-fill"]};strokeColor={L["group-stroke"]};'
+            c.append(f'<mxCell id="{g["id"]}" value="{escape(T(g["title"]))}" style="rounded=1;arcSize=6;html=1;dashed=1;fillColor={L["group-fill"]};strokeColor={L["group-stroke"]};'
                      f'verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=12;fontColor={L["sub"]};" vertex="1" parent="1">'
                      f'<mxGeometry x="{g["x"]:.0f}" y="{g["y"]:.0f}" width="{g["w"]:.0f}" height="{g["h"]:.0f}" as="geometry"/></mxCell>')
         for n in self.nodes.values():
@@ -229,11 +247,11 @@ class Diagram:
             shape = {"decision": "rhombus;", "start": "rounded=1;arcSize=50;", "end": "rounded=1;arcSize=50;",
                      "error": "rounded=1;arcSize=50;", "data": "shape=cylinder3;size=9;boundedLbl=1;",
                      "human": "rounded=1;arcSize=12;dashed=1;dashPattern=6 4;"}.get(k, "rounded=1;arcSize=12;")
-            label = "<b>" + n["title"].replace("\n", "<br>") + "</b>"
+            label = "<b>" + T(n["title"]).replace("\n", "<br>") + "</b>"
             if n["sub"]:
-                label += f'<br><font style="font-size:11px" color="{L["sub"]}">' + n["sub"].replace("\n", "<br>") + "</font>"
+                label += f'<br><font style="font-size:11px" color="{L["sub"]}">' + T(n["sub"]).replace("\n", "<br>") + "</font>"
             if k == "ai":
-                label = f'<font style="font-size:10px" color="{L["ai-stroke"]}"><b>IA</b></font><br>' + label
+                label = f'<font style="font-size:10px" color="{L["ai-stroke"]}"><b>{"IA" if lang == "es" else "AI"}</b></font><br>' + label
             c.append(f'<mxCell id="{n["id"]}" value="{escape(label)}" style="{shape}whiteSpace=wrap;html=1;fillColor={L[fk + "-fill"]};strokeColor={L[fk + "-stroke"]};'
                      f'strokeWidth=1.5;fontColor={L["text"]};fontSize=13;" vertex="1" parent="1">'
                      f'<mxGeometry x="{n["cx"] - n["w"] / 2:.0f}" y="{n["cy"] - n["h"] / 2:.0f}" width="{n["w"]}" height="{n["h"]}" as="geometry"/></mxCell>')
@@ -249,7 +267,7 @@ class Diagram:
                      "labelBackgroundColor=default;defaultLabelBackgroundColor=page;")
             mids = "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}"/>' for x, y in pts[1:-1])
             arr = f'<Array as="points">{mids}</Array>' if mids else ""
-            val = escape(e["label"].replace("\n", "<br>"))
+            val = escape(T(e["label"]).replace("\n", "<br>"))
             c.append(f'<mxCell id="e{i}" value="{val}" style="{style}" edge="1" parent="1" source="{e["s"]}" target="{e["t"]}">'
                      f'<mxGeometry relative="1" as="geometry">{arr}</mxGeometry></mxCell>')
         c.append("</root></mxGraphModel></diagram></mxfile>")
@@ -257,9 +275,10 @@ class Diagram:
 
     def write(self):
         OUT.mkdir(exist_ok=True)
-        (OUT / f"{self.name}.svg").write_text(self.svg(), encoding="utf-8")
-        (OUT / f"{self.name}.drawio").write_text(self.drawio(), encoding="utf-8")
-        print(f"diagramas/{self.name}.svg · diagramas/{self.name}.drawio · {self.size()[0]:.0f}×{self.size()[1]:.0f}")
+        for lang, suf in (("es", ""), ("en", ".en")):
+            (OUT / f"{self.name}{suf}.svg").write_text(self.svg(lang), encoding="utf-8")
+            (OUT / f"{self.name}{suf}.drawio").write_text(self.drawio(lang), encoding="utf-8")
+            print(f"diagramas/{self.name}{suf}.svg · diagramas/{self.name}{suf}.drawio · {self.size()[0]:.0f}×{self.size()[1]:.0f}")
 
 
 # ---------------------------------------------------------------- A · Campaña
@@ -350,11 +369,59 @@ b.edge("golden", "eval", "b", "l", "", via=[(pos("c1", 0)[0], pos("c2", 7.6)[1])
 b.edge("juez", "eval", "b", "r", "V1 · V2 · V3")
 b.edge("eval", "best", "b", "t", "mejor kappa", "yes")
 
+class Textos(HTMLParser):
+    """Recoge los textos y atributos traducibles de la plantilla, igual que los recorre el script de idioma."""
+
+    def __init__(self):
+        super().__init__()
+        self.skip, self.found = 0, []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ("script", "style", "svg"):
+            self.skip += 1
+        for k in ("aria-label", "title"):
+            if attrs.get(k):
+                self.add(attrs[k])
+        if tag == "meta" and attrs.get("name") == "description":
+            self.add(attrs["content"])
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "svg"):
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip or self.lasttag == "title":
+            self.add(data)
+
+    def add(self, s):
+        s = " ".join(s.split())
+        if s and s not in self.found:
+            self.found.append(s)
+
+
+def check_translations(tpl):
+    p = Textos()
+    p.feed(tpl)
+    known = set(TR["pagina"]) | set(TR["iguales"])
+    missing = [s for s in p.found if s not in known]
+    unused = [s for s in TR["pagina"] if s not in p.found]
+    for s in missing:
+        print(f"  sin traducir: {s!r}")
+    for s in unused:
+        print(f"  traducción que ya no se usa: {s!r}")
+    return not missing
+
+
 def build_html():
     tpl = (ROOT / "scripts" / "plantilla_entrega.html").read_text(encoding="utf-8")
-    html = tpl.replace("{{SVG_A}}", a.svg()).replace("{{SVG_B}}", b.svg())
+    ok = check_translations(tpl)
+    en = json.dumps(TR["pagina"], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    html = (tpl.replace("{{SVG_A}}", a.svg("es") + "\n" + a.svg("en"))
+               .replace("{{SVG_B}}", b.svg("es") + "\n" + b.svg("en"))
+               .replace("{{I18N_EN}}", en))
     (ROOT / "entrega.html").write_text(html, encoding="utf-8")
-    print("entrega.html")
+    print("entrega.html" + ("" if ok else " · faltan traducciones al inglés (ver arriba)"))
 
 
 if __name__ == "__main__":

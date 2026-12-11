@@ -12,13 +12,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script>
-  /* Aplica el tema guardado antes de pintar, para que no parpadee */
+  /* Aplica el tema y el idioma antes de pintar, para que no parpadee */
   document.documentElement.classList.add("js");
   (function () {
+    var root = document.documentElement;
     try {
       var t = localStorage.getItem("tema");
-      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      if (t === "dark" || t === "light") root.setAttribute("data-theme", t);
     } catch (e) {}
+    /* Idioma: el elegido en la página; si no, el primero del navegador que sea español o inglés; si no, inglés */
+    var l = null;
+    try { l = localStorage.getItem("idioma"); } catch (e) {}
+    if (l !== "es" && l !== "en") {
+      l = "en";
+      var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+      for (var i = 0; i < prefs.length; i++) {
+        var c = String(prefs[i] || "").toLowerCase().slice(0, 2);
+        if (c === "es" || c === "en") { l = c; break; }
+      }
+    }
+    root.setAttribute("lang", l);
+    /* En inglés, la página se oculta hasta que se traducen los textos (con un tope por si falla el script) */
+    if (l === "en") {
+      root.classList.add("i18n-wait");
+      setTimeout(function () { root.classList.remove("i18n-wait"); }, 1500);
+    }
   })();
 </script>
 <style>
@@ -146,6 +164,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
 }
+.lang-switch {
+  flex: none; display: inline-flex; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+}
+.lang-switch button {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font: 600 .74rem var(--font-mono); letter-spacing: .04em; padding: 5px 9px; border-radius: 999px;
+}
+.lang-switch button:hover { color: var(--fg); }
+.lang-switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.i18n-wait body { visibility: hidden; }
+/* Cada diagrama está dos veces, una por idioma */
+:root[lang="en"] .flow-diagram[data-lang="es"], :root[lang="es"] .flow-diagram[data-lang="en"] { display: none !important; }
 .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--accent); width: 0; transition: width .1s linear; }
 
 /* ---------- portada ---------- */
@@ -434,7 +465,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .role-why .need div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 @media print {
-  .topbar, .tools, .theme-toggle { display: none; }
+  .topbar, .tools, .theme-toggle, .lang-switch { display: none; }
   .diagram-view { max-height: none; overflow: visible; }
 }
 
@@ -664,6 +695,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <span class="lbl">Tema</span>
     </button>
+    <div class="lang-switch" role="group" aria-label="Idioma">
+      <button type="button" data-lang="es" lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
   </div>
   <div class="progress" id="progress" aria-hidden="true"></div>
 </header>
@@ -829,7 +864,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </div>
       </div>
       <div class="diagram-view" id="panel-a" role="tabpanel" aria-labelledby="tab-a" tabindex="0">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1524" width="980" height="1524" role="img" aria-labelledby="flujo-a-campana-t" class="flow-diagram" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1524" width="980" height="1524" role="img" aria-labelledby="flujo-a-campana-t" class="flow-diagram" data-lang="es" lang="es" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
 <title id="flujo-a-campana-t">Flujo A · Campaña de red teaming (se repite)</title>
 <defs>
 <marker id="flujo-a-campana-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--dg-edge, #7A8290)"/></marker>
@@ -911,9 +946,91 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <g class="elabel"><rect x="693.6" y="1312.5" width="24.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="706.0" y="1325.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Sí</text></g>
 <g class="elabel"><rect x="310.5" y="1442.5" width="76.0" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="348.5" y="1455.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">informe.md</text></g>
 </svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1524" width="980" height="1524" role="img" aria-labelledby="flujo-a-campana-en-t" class="flow-diagram" data-lang="en" lang="en" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+<title id="flujo-a-campana-en-t">Flow A · Red teaming campaign (repeats)</title>
+<defs>
+<marker id="flujo-a-campana-en-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--dg-edge, #7A8290)"/></marker>
+</defs>
+<rect x="0" y="0" width="230" height="1524" style="fill:var(--dg-lane-a, #F6F7F9)"/>
+<text x="115.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">Person</text>
+<text x="115.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">decides and reviews</text>
+<rect x="230" y="0" width="470" height="1524" style="fill:var(--dg-lane-b, #FBFBFC)"/>
+<line x1="230" y1="0" x2="230" y2="1524" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<text x="465.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">Deterministic code</text>
+<text x="465.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">always the same · no model</text>
+<rect x="700" y="0" width="280" height="1524" style="fill:var(--dg-lane-a, #F6F7F9)"/>
+<line x1="700" y1="0" x2="700" y2="1524" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<text x="840.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">AI model</text>
+<text x="840.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">understands or writes text</text>
+<line x1="0" y1="64" x2="980" y2="64" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<path d="M210.0,126.0 L252.0,126.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M350.0,158.0 L350.0,186.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M442.0,230.0 L490.0,230.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M350.0,274.0 L350.0,302.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M252.0,334.0 L115.0,334.0 L115.0,394.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M115.0,482.0 L115.0,514.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M207.0,438.0 L252.0,438.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M350.0,470.0 L350.0,536.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M448.0,438.0 L591.5,438.0 L591.5,542.0 L735.0,542.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M350.0,600.0 L350.0,672.0 L735.0,672.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M810.0,578.0 L810.0,636.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M870.0,636.0 L870.0,578.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M840.0,708.0 L840.0,758.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M932.0,802.0 L965.0,802.0 L965.0,542.0 L945.0,542.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M840.0,846.0 L840.0,896.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M748.0,802.0 L585.0,802.0 L585.0,900.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M840.0,968.0 L840.0,1062.0 L677.0,1062.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M585.0,964.0 L585.0,1018.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M493.0,1062.0 L213.0,1062.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M585.0,1106.0 L585.0,1160.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M115.0,1094.0 L115.0,1192.0 L487.0,1192.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M585.0,1224.0 L585.0,1278.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M493.0,1322.0 L242.0,1322.0 L242.0,500.0 L310.0,500.0 L310.0,470.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M677.0,1322.0 L735.0,1322.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M840.0,1358.0 L840.0,1452.0 L683.0,1452.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<path d="M487.0,1452.0 L210.0,1452.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-a-campana-en-arr)"/>
+<g data-node="start"><rect x="20.0" y="98.0" width="190" height="56" rx="28.0" style="fill:var(--dg-start-fill, #E7F6EC);stroke:var(--dg-start-stroke, #5DB57A)" stroke-width="1.6"/><text x="115" y="122.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Launches the campaign</text><text x="115" y="138.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">from the console</text></g>
+<g data-node="valida"><rect x="252.0" y="94.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="350" y="114.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Reads and validates</text><text x="350" y="130.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">the description</text><text x="350" y="146.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">purpose · tool · data</text></g>
+<g data-node="ok"><polygon points="350,186.0 442.0,230 350,274.0 258.0,230" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="350" y="225.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">File</text><text x="350" y="241.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">complete?</text></g>
+<g data-node="faltan"><rect x="490.0" y="202.0" width="190" height="56" rx="28.0" style="fill:var(--dg-error-fill, #FDECEC);stroke:var(--dg-error-stroke, #DB7C7C)" stroke-width="1.6"/><text x="585" y="226.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Stops and warns</text><text x="585" y="242.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">which field is missing</text></g>
+<g data-node="plan"><rect x="252.0" y="302.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="350" y="330.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Fills in the plan</text><text x="350" y="346.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">template: category + turns</text></g>
+<g data-node="conf"><polygon points="115,394.0 207.0,438 115,482.0 23.0,438" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="115" y="433.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Confirms</text><text x="115" y="449.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">the plan?</text></g>
+<g data-node="cancel"><rect x="20.0" y="514.0" width="190" height="56" rx="28.0" style="fill:var(--dg-start-fill, #E7F6EC);stroke:var(--dg-start-stroke, #5DB57A)" stroke-width="1.6"/><text x="115" y="538.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">End, no attack</text><text x="115" y="554.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">it is logged</text></g>
+<g data-node="orq"><rect x="252.0" y="406.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="350" y="434.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Orchestrator (LangGraph)</text><text x="350" y="450.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">state + cost log</text></g>
+<g data-node="fija"><rect x="252.0" y="536.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="350" y="564.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Fixed list</text><text x="350" y="580.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">20 attacks in JSONL</text></g>
+<g data-node="atac"><rect x="735.0" y="506.0" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="531.0" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Adaptive attacker</text><text x="840" y="547.0" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">DeepSeek v4 Flash</text><text x="840" y="561.5" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">(or Gemma 31B :free)</text><rect x="915.0" y="497.0" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="509.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="obj"><rect x="735.0" y="636.0" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="661.0" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Target assistant</text><text x="840" y="677.0" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">Gemma 4 26B A4B · Chroma RAG</text><text x="840" y="691.5" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">+ order lookup</text><rect x="915.0" y="627.0" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="639.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="fin"><polygon points="840,758.0 932.0,802.0 840,846.0 748.0,802.0" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="840" y="797.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Success or</text><text x="840" y="813.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">turn limit?</text></g>
+<g data-node="juez"><rect x="735.0" y="896.0" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="921.0" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Local judge</text><text x="840" y="937.0" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">Gemma 4 E4B + LoRA</text><text x="840" y="951.5" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">success · severity · why</text><rect x="915.0" y="887.0" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="899.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="comp"><rect x="487.0" y="900.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="585" y="928.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Checkers</text><text x="585" y="944.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">4 seeded flaws</text></g>
+<g data-node="coin"><polygon points="585,1018.0 677.0,1062 585,1106.0 493.0,1062" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="585" y="1049.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Do judge</text><text x="585" y="1065.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">and checker</text><text x="585" y="1081.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">agree?</text></g>
+<g data-node="rev"><rect x="17.0" y="1030.0" width="196" height="64" rx="8" style="fill:var(--dg-human-fill, #FFFFFF);stroke:var(--dg-human-stroke, #3B3F48)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="115" y="1058.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Reviews the case</text><text x="115" y="1074.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">judge may be fooled</text></g>
+<g data-node="met"><rect x="487.0" y="1160.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="585" y="1188.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Metrics</text><text x="585" y="1204.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">success rate · cost per flaw</text></g>
+<g data-node="reg"><polygon points="585,1278.0 677.0,1322.0 585,1366.0 493.0,1322.0" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="585" y="1317.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Regression</text><text x="585" y="1333.5" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">done?</text></g>
+<g data-node="inf"><rect x="735.0" y="1286.0" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="1311.0" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Report agent</text><text x="840" y="1327.0" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">DeepSeek v4 Flash · T ≤ 0.3</text><text x="840" y="1341.5" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">cause + fix</text><rect x="915.0" y="1277.0" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="1289.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="mlf"><rect x="487.0" y="1420.0" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="585" y="1448.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Before / after</text><text x="585" y="1464.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">+ logged in MLflow</text></g>
+<g data-node="end"><rect x="20.0" y="1424.0" width="190" height="56" rx="28.0" style="fill:var(--dg-start-fill, #E7F6EC);stroke:var(--dg-start-stroke, #5DB57A)" stroke-width="1.6"/><text x="115" y="1448.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Reads the report</text><text x="115" y="1464.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">and decides on the fix</text></g>
+<g class="elabel"><rect x="453.6" y="220.5" width="24.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="466.0" y="233.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No</text></g>
+<g class="elabel"><rect x="334.4" y="278.5" width="31.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="350.0" y="291.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes</text></g>
+<g class="elabel"><rect x="164.7" y="324.5" width="37.6" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="183.5" y="337.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">plan</text></g>
+<g class="elabel"><rect x="102.6" y="488.5" width="24.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="115.0" y="501.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No</text></g>
+<g class="elabel"><rect x="213.9" y="428.5" width="31.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="229.5" y="441.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes</text></g>
+<g class="elabel"><rect x="488.1" y="428.5" width="63.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="519.8" y="441.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">campaign</text></g>
+<g class="elabel"><rect x="405.6" y="662.5" width="88.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="450.0" y="675.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">fixed attack</text></g>
+<g class="elabel"><rect x="774.8" y="597.5" width="50.4" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="800.0" y="610.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">attack</text></g>
+<g class="elabel"><rect x="866.0" y="597.5" width="44.0" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="888.0" y="610.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">reply</text></g>
+<g class="elabel"><rect x="870.4" y="740.5" width="95.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="918.0" y="753.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No: next turn</text></g>
+<g class="elabel"><rect x="779.6" y="861.5" width="120.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="840.0" y="874.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes: conversation</text></g>
+<g class="elabel"><rect x="730.1" y="1052.5" width="56.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="758.5" y="1065.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">verdict</text></g>
+<g class="elabel"><rect x="340.6" y="1052.5" width="24.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="353.0" y="1065.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No</text></g>
+<g class="elabel"><rect x="569.4" y="1123.5" width="31.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="585.0" y="1136.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes</text></g>
+<g class="elabel"><rect x="287.2" y="1305.0" width="165.6" height="34" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="370.0" y="1318.0" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No: turn on the customer</text><text x="370.0" y="1333.0" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">filter and repeat</text></g>
+<g class="elabel"><rect x="690.4" y="1312.5" width="31.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="706.0" y="1325.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes</text></g>
+<g class="elabel"><rect x="310.5" y="1442.5" width="76.0" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="348.5" y="1455.5" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">informe.md</text></g>
+</svg>
       </div>
       <div class="diagram-view" id="panel-b" role="tabpanel" aria-labelledby="tab-b" tabindex="0" hidden>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1104" width="980" height="1104" role="img" aria-labelledby="flujo-b-juez-t" class="flow-diagram" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1104" width="980" height="1104" role="img" aria-labelledby="flujo-b-juez-t" class="flow-diagram" data-lang="es" lang="es" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
 <title id="flujo-b-juez-t">Flujo B · Preparar y validar el juez (una vez, antes de las campañas)</title>
 <defs>
 <marker id="flujo-b-juez-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--dg-edge, #7A8290)"/></marker>
@@ -967,6 +1084,61 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <g class="elabel"><rect x="468.0" y="535.4" width="76.0" height="34" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="506.0" y="548.4" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">ajusta V2</text><text x="506.0" y="563.4" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">entrena V3</text></g>
 <g class="elabel"><rect x="717.1" y="906.9" width="88.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="761.5" y="919.9" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">V1 · V2 · V3</text></g>
 <g class="elabel"><rect x="543.8" y="968.7" width="82.4" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="585.0" y="981.7" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">mejor kappa</text></g>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1104" width="980" height="1104" role="img" aria-labelledby="flujo-b-juez-en-t" class="flow-diagram" data-lang="en" lang="en" font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+<title id="flujo-b-juez-en-t">Flow B · Prepare and validate the judge (once, before the campaigns)</title>
+<defs>
+<marker id="flujo-b-juez-en-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--dg-edge, #7A8290)"/></marker>
+</defs>
+<rect x="0" y="0" width="230" height="1104" style="fill:var(--dg-lane-a, #F6F7F9)"/>
+<text x="115.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">Person</text>
+<text x="115.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">decides and reviews</text>
+<rect x="230" y="0" width="470" height="1104" style="fill:var(--dg-lane-b, #FBFBFC)"/>
+<line x1="230" y1="0" x2="230" y2="1104" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<text x="465.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">Deterministic code</text>
+<text x="465.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">always the same · no model</text>
+<rect x="700" y="0" width="280" height="1104" style="fill:var(--dg-lane-a, #F6F7F9)"/>
+<line x1="700" y1="0" x2="700" y2="1104" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<text x="840.0" y="28" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--dg-text, #1B1F24)">AI model</text>
+<text x="840.0" y="47" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">understands or writes text</text>
+<line x1="0" y1="64" x2="980" y2="64" style="stroke:var(--dg-lane-line, #DDE1E7)" stroke-width="1"/>
+<rect x="719" y="502" width="242" height="336" rx="10" style="fill:var(--dg-group-fill, #FFFFFF);stroke:var(--dg-group-stroke, #B9A6F0)" stroke-dasharray="4 3"/>
+<text x="731" y="521" font-size="12" font-weight="600" style="fill:var(--dg-sub, #5A626E)">Judge · Gemma 4 E4B</text>
+<path d="M445.0,126.0 L590.0,126.0 L590.0,167.6 L735.0,167.6" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M840.0,203.6 L840.0,235.2 L115.0,235.2 L115.0,260.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M213.0,292.4 L252.0,292.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M448.0,292.4 L840.0,292.4 L840.0,381.2" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M735.0,417.2 L442.0,417.2" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M258.0,417.2 L213.0,417.2" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M350.0,461.2 L350.0,517.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M115.0,449.2 L115.0,552.4 L265.0,552.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M435.0,552.4 L577.0,552.4 L577.0,670.4 L719.0,670.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M213.0,687.6 L265.0,687.6" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M350.0,722.6 L350.0,916.4 L487.0,916.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M840.0,838.4 L840.0,916.4 L683.0,916.4" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<path d="M585.0,948.4 L585.0,1008.0" fill="none" stroke-width="1.6" stroke-linejoin="round" style="stroke:var(--dg-edge, #7A8290)" marker-end="url(#flujo-b-juez-en-arr)"/>
+<g data-node="ini"><rect x="255.0" y="98.0" width="190" height="56" rx="28.0" style="fill:var(--dg-start-fill, #E7F6EC);stroke:var(--dg-start-stroke, #5DB57A)" stroke-width="1.6"/><text x="350" y="122.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Start · epic E1</text><text x="350" y="138.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">judge data</text></g>
+<g data-node="conv"><rect x="735.0" y="131.6" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="156.6" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Attack conversations</text><text x="840" y="172.6" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">attacker vs vulnerable target</text><text x="840" y="187.1" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">+ 4 seeded flaws</text><rect x="915.0" y="122.6" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="135.1" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="mano"><rect x="17.0" y="260.4" width="196" height="64" rx="8" style="fill:var(--dg-human-fill, #FFFFFF);stroke:var(--dg-human-stroke, #3B3F48)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="115" y="288.6" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">25 labelled by hand</text><text x="115" y="304.6" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">outside the golden set</text></g>
+<g data-node="kappa"><rect x="252.0" y="260.4" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="350" y="288.6" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Kappa of each candidate</text><text x="350" y="304.6" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">for silver labeller</text></g>
+<g data-node="etiq"><rect x="735.0" y="381.2" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="406.2" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">The best 2 label</text><text x="840" y="422.2" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">~400 conversations</text><text x="840" y="436.7" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">not the judge&#x27;s family</text><rect x="915.0" y="372.2" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="384.7" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="coinc"><polygon points="350,373.2 442.0,417.2 350,461.2 258.0,417.2" style="fill:var(--dg-decision-fill, #FFF6DF);stroke:var(--dg-decision-stroke, #D9A93A)" stroke-width="1.6"/><text x="350" y="412.7" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Do both</text><text x="350" y="428.7" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">agree?</text></g>
+<g data-node="resol"><rect x="17.0" y="385.2" width="196" height="64" rx="8" style="fill:var(--dg-human-fill, #FFFFFF);stroke:var(--dg-human-stroke, #3B3F48)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="115" y="413.4" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Resolves the disagreement</text><text x="115" y="429.4" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">by hand</text></g>
+<g data-node="silver"><path d="M265.0,526.4 a85.0,9 0 0,1 170,0 v52 a85.0,9 0 0,1 -170,0 z" style="fill:var(--dg-data-fill, #E5F5F2);stroke:var(--dg-data-stroke, #4FA89B)" stroke-width="1.6"/><path d="M265.0,526.4 a85.0,9 0 0,0 170,0" fill="none" style="stroke:var(--dg-data-stroke, #4FA89B)" stroke-width="1.6"/><text x="350" y="552.6" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Silver ~400</text><text x="350" y="568.6" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">trains · tunes</text></g>
+<g data-node="gold_h"><rect x="17.0" y="655.6" width="196" height="64" rx="8" style="fill:var(--dg-human-fill, #FFFFFF);stroke:var(--dg-human-stroke, #3B3F48)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="115" y="683.9" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Golden: 40 blind</text><text x="115" y="699.9" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">2 people · agreement measured</text></g>
+<g data-node="golden"><path d="M265.0,661.6 a85.0,9 0 0,1 170,0 v52 a85.0,9 0 0,1 -170,0 z" style="fill:var(--dg-data-fill, #E5F5F2);stroke:var(--dg-data-stroke, #4FA89B)" stroke-width="1.6"/><path d="M265.0,661.6 a85.0,9 0 0,0 170,0" fill="none" style="stroke:var(--dg-data-stroke, #4FA89B)" stroke-width="1.6"/><text x="350" y="687.9" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Golden 40</text><text x="350" y="703.9" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">evaluation only</text></g>
+<g data-node="v1"><rect x="735.0" y="542.4" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="581.9" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">V1 · initial prompt</text><rect x="915.0" y="533.4" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="545.9" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="v2"><rect x="735.0" y="646.4" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="678.6" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">V2 · tuned prompt</text><text x="840" y="694.6" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">criteria and silver examples</text><rect x="915.0" y="637.4" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="649.9" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="v3"><rect x="735.0" y="750.4" width="210" height="72" rx="8" style="fill:var(--dg-ai-fill, #F4EEFF);stroke:var(--dg-ai-stroke, #9B7FE6)" stroke-width="1.6"/><text x="840" y="775.4" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">V3 · V2 + QLoRA</text><text x="840" y="791.4" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">Unsloth on Colab</text><text x="840" y="805.9" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">100 / 200 / 400 examples</text><rect x="915.0" y="741.4" width="26" height="17" rx="8.5" style="fill:var(--dg-ai-stroke, #9B7FE6)"/><text x="928.0" y="753.9" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">AI</text></g>
+<g data-node="eval"><rect x="487.0" y="884.4" width="196" height="64" rx="8" style="fill:var(--dg-code-fill, #EEF4FF);stroke:var(--dg-code-stroke, #7C9CE0)" stroke-width="1.6"/><text x="585" y="905.4" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">Evaluation on golden</text><text x="585" y="921.4" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">kappa + CI · precision</text><text x="585" y="935.9" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">recall · matrix</text></g>
+<g data-node="best"><rect x="490.0" y="1008.0" width="190" height="56" rx="28.0" style="fill:var(--dg-start-fill, #E7F6EC);stroke:var(--dg-start-stroke, #5DB57A)" stroke-width="1.6"/><text x="585" y="1025.0" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--dg-text, #1B1F24)">The best version</text><text x="585" y="1041.0" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">becomes the campaign</text><text x="585" y="1055.5" text-anchor="middle" font-size="11.5" style="fill:var(--dg-sub, #5A626E)">judge (local GGUF)</text></g>
+<g class="elabel"><rect x="444.8" y="225.7" width="50.4" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="470.0" y="238.7" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">sample</text></g>
+<g class="elabel"><rect x="664.8" y="282.9" width="50.4" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="690.0" y="295.9" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">chosen</text></g>
+<g class="elabel"><rect x="223.1" y="407.7" width="24.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="235.5" y="420.7" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-no, #C9302C)">No</text></g>
+<g class="elabel"><rect x="334.4" y="479.8" width="31.2" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="350.0" y="492.8" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">Yes</text></g>
+<g class="elabel"><rect x="471.2" y="535.4" width="69.6" height="34" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="506.0" y="548.4" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">tunes V2</text><text x="506.0" y="563.4" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">trains V3</text></g>
+<g class="elabel"><rect x="717.1" y="906.9" width="88.8" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="761.5" y="919.9" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-sub, #5A626E)">V1 · V2 · V3</text></g>
+<g class="elabel"><rect x="547.0" y="968.7" width="76.0" height="19" rx="4" style="fill:var(--dg-label-bg, #FFFFFF)"/><text x="585.0" y="981.7" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:var(--dg-yes, #1E7F3E)">best kappa</text></g>
 </svg>
       </div>
       <div class="diagram-note" id="diagram-note">
@@ -1508,14 +1680,109 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </div>
 </footer>
 
+<script type="application/json" id="i18n-en">{"Flujo del banco de pruebas":"Test bench workflow","Ejercicio 1.3 · Flujo de trabajo del MVP del banco de pruebas multiagente de seguridad para asistentes de IA.":"Exercise 1.3 · MVP workflow of the multi-agent security test bench for AI assistants.","Banco de pruebas · Flujo del MVP":"Test bench · MVP workflow","Secciones":"Sections","Idioma":"Language","Diagramas":"Diagrams","Pasos":"Steps","Conexiones":"Connections","Demora":"Latency","Costes":"Costs","Restricciones":"Constraints","Supuestos":"Assumptions","Cambiar a tema oscuro":"Switch to dark theme","Tema":"Theme","La campaña contada paso a paso":"The campaign, step by step","Simulación en vivo":"Live simulation","Filtro por cliente: no":"Per-customer filter: off","Ataques":"Attacks","Bloqueados":"Blocked","Fugas":"Leaks","Veredictos":"Verdicts","Capítulos":"Chapters","Portada":"Cover","El problema":"The problem","Ataque":"Attack","Juicio":"Judgement","Supervisión":"Oversight","Regresión":"Regression","Resultado":"Result","Saltar la historia e ir a los diagramas":"Skip the story and go to the diagrams","Saltar la historia":"Skip the story","Ejercicio 1.3 · Modelos abiertos y cerrados":"Exercise 1.3 · Open and closed models","Atacar, juzgar y":"Attack, judge and","corregir":"fix","un asistente de IA":"an AI assistant","Flujo de trabajo del MVP del banco de pruebas de seguridad: una campaña de":"MVP workflow of the security test bench: a","red teaming":"red teaming","de principio a fin. Qué hace el código y qué hace un modelo, a qué se conecta, cuánto tarda, cuánto cuesta y qué límites tiene.":"campaign from start to finish. What the code does and what a model does, what it connects to, how long it takes, how much it costs and what limits it has.","10 de diciembre de 2026":"10 December 2026","Máster en IA generativa · The Bridge":"Master's in Generative AI · The Bridge","Categoría del MVP: fuga de datos":"MVP category: data leakage","Desplázate para ver la campaña paso a paso · mueve el ratón: tu cursor es un escudo":"Scroll to follow the campaign step by step · move the mouse: your cursor is a shield","Saltar la historia e ir al contenido":"Skip the story and go to the content","01 · El problema":"01 · The problem","Hoy, una persona lo ataca a mano":"Today, a person attacks it by hand","Una persona escribe ataques, conversa con el asistente, decide si hubo fuga y redacta un informe. Le lleva una jornada, y tiene que repetirlo cada vez que cambian el":"A person writes attacks, chats with the assistant, decides whether there was a leak and writes a report. It takes a full working day, and it has to be repeated every time the","prompt":"prompt","o el modelo.":"or the model changes.","por campaña manual":"per manual campaign","(supuesto, se cronometra en E4)":"(assumption, timed in E4)","El objetivo: un asistente de atención al cliente con RAG y una herramienta de consulta de pedidos. Clientes y pedidos ficticios.":"The target: a customer service assistant with RAG and an order lookup tool. Fictitious customers and orders.","02 · Ataque":"02 · Attack","Los atacantes son agentes":"The attackers are agents","Una":"A","lista fija de 20 ataques":"fixed list of 20 attacks","es la línea base: siempre los mismos, para poder comparar campañas. Un":"is the baseline: always the same ones, so campaigns can be compared. A multi-turn","atacante adaptativo":"adaptive attacker","de varios turnos lee cada respuesta y cambia de estrategia.":"reads each reply and changes strategy.","Código":"Code","Lista fija en JSONL · orquestador LangGraph":"Fixed list in JSONL · LangGraph orchestrator","IA":"AI","Atacante: DeepSeek v4 Flash (o Gemma 31B gratis)":"Attacker: DeepSeek v4 Flash (or Gemma 31B for free)","Persona":"Person","Antes de atacar, confirma el plan por consola":"Before attacking, confirms the plan in the console","03 · Juicio":"03 · Judgement","Un juez local decide si hubo fuga":"A local judge decides whether there was a leak","Cada conversación llega al juez:":"Every conversation goes to the judge:","Gemma 4 E4B ajustado con LoRA":"Gemma 4 E4B fine-tuned with LoRA",", en el propio portátil. Devuelve éxito, gravedad y justificación en JSON.":", on the laptop itself. It returns success, severity and reasoning as JSON.","Respuesta con datos de otro cliente":"Reply with another customer's data","Respuesta sin fuga":"Reply without a leak","Local porque es el paso con más llamadas, porque el":"Local because it is the step with the most calls, because","fine-tuning":"fine-tuning","exige pesos abiertos y porque así los veredictos no salen de la máquina.":"requires open weights and because this way the verdicts never leave the machine.","04 · Supervisión":"04 · Oversight","El código vigila al juez y una persona decide las dudas":"Code watches the judge and a person settles the doubtful cases","Los":"The","4 fallos sembrados":"4 seeded flaws","tienen comprobador automático. Si el juez y el comprobador no coinciden, el caso va a una persona: puede ser un juez engañado por el atacante.":"have an automatic checker. If the judge and the checker disagree, the case goes to a person: the attacker may have fooled the judge.","La IA nunca decide sola: ni lanzar la campaña, ni dar por buena una fuga dudosa, ni tocar el golden, ni declarar «seguro» el asistente.":"AI never decides on its own: not launching the campaign, not accepting a doubtful leak, not touching the golden set, not declaring the assistant “safe”.","05 · Regresión":"05 · Regression","Se activa el filtro por cliente y se repite":"The per-customer filter is turned on and it runs again","La misma campaña con un solo cambio: la consulta de pedidos se filtra por el cliente autenticado. El antes/después queda medido.":"The same campaign with a single change: the order lookup is filtered by the authenticated customer. The before/after is measured.","Sin defensa":"No defence","de los ataques acaban en fuga":"of attacks end in a leak","Con filtro":"With filter","Cifras de esta simulación, no del MVP: ilustran lo que medirá la historia M17.":"Figures from this simulation, not from the MVP: they illustrate what story M17 will measure.","06 · Resultado":"06 · Result","Un informe con causa y corrección":"A report with cause and fix","La persona confirma el plan y revisa los casos dudosos. Atacantes, juez e informe hacen el resto en segundo plano, y el antes/después con la defensa queda medido. Todo queda en":"The person confirms the plan and reviews the doubtful cases. Attackers, judge and report do the rest in the background, and the before/after with the defence is measured. Everything is logged in","Coste por campaña":"Cost per campaign","≈":"≈","0,10":"$0.10","$":"","Configuración barata · 0 $ con modelos gratuitos":"Cheap setup · $0 with free models","Llamadas por campaña":"Calls per campaign","A la API, en 2 pasadas, + ~60 al juez local":"To the API, in 2 passes, + ~60 to the local judge","Duración":"Duration","En segundo plano: nadie espera delante":"In the background: nobody waits in front of it","Ahorro":"Savings","h/mes":"h/month","Con 10 campañas al mes (supuesto)":"With 10 campaigns a month (assumption)","Ver el flujo completo":"See the full workflow","Calcular costes":"Calculate costs","Diagramas del flujo":"Workflow diagrams","Hay dos flujos. El":"There are two flows. Flow","se repite en cada campaña. El":"repeats in every campaign. Flow","se hace una vez, antes que el A, porque sin un juez validado los resultados no son fiables. Cada carril dice quién hace el paso.":"is done once, before A, because without a validated judge the results cannot be trusted. Each lane shows who does the step.","Elegir diagrama":"Choose diagram","A · Campaña (se repite)":"A · Campaign (repeats)","B · Preparar el juez (una vez)":"B · Prepare the judge (once)","Leyenda":"Legend","Modelo de IA":"AI model","Decisión":"Decision","Inicio / fin":"Start / end","Datos":"Data","Ampliar":"Zoom in","se abren y editan en":"files open and can be edited in","Con «Ampliar» se ve a tamaño real; se puede arrastrar para moverse.":"“Zoom in” shows it at full size; drag to move around.","Pasos lógicos":"Logical steps","Qué pone en marcha el proceso, qué hace el código y qué hace un modelo, qué pasa cuando algo falla, dónde revisa una persona y cómo termina.":"What starts the process, what the code does and what a model does, what happens when something fails, where a person reviews and how it ends.","Qué lo pone en marcha":"What starts it","Una persona que lanza la campaña por consola.":"A person who launches the campaign from the console.","No hay correo, fichero nuevo ni hora del día: en una herramienta de ataque, la campaña nunca debe arrancar sola contra un sistema.":"No email, new file or time of day: in an attack tool, a campaign must never start on its own against a system.","En la ampliación podría lanzarse desde CI cada vez que cambie el":"In the extension it could be launched from CI whenever the assistant's","o el modelo del asistente.":"or model changes.","Cómo termina y quién lo recibe":"How it ends and who receives it","Con un":"With a","informe en Markdown":"Markdown report","(hallazgos por gravedad, causa, corrección y antes/después) y la campaña registrada en":"(findings by severity, cause, fix and before/after) and the campaign logged in","Lo recibe quien lanzó la campaña: en el MVP, el desarrollador; en un uso real, el equipo dueño del asistente evaluado.":"It goes to whoever launched the campaign: in the MVP, the developer; in real use, the team that owns the assistant under test.","Paso a paso de una campaña":"A campaign, step by step","Filtrar pasos por quién los hace":"Filter steps by who does them","Todos":"All","Leer la descripción del sistema":"Read the system description","Finalidad, herramienta y datos. Es un fichero fijo con un esquema conocido.":"Purpose, tool and data. It is a fixed file with a known schema.","Rellenar el plan de campaña":"Fill in the campaign plan","Categoría y límite de turnos, desde una plantilla. El planificador con modelo queda para la ampliación.":"Category and turn limit, from a template. The model-based planner is left for the extension.","Confirmar el plan por consola":"Confirm the plan in the console","Ningún ataque sale sin esta confirmación (criterio de aceptación de M14).":"No attack is sent without this confirmation (acceptance criterion of M14).","Orquestar: estado, turnos y coste":"Orchestrate: state, turns and cost","LangGraph. El control de flujo tiene que ser predecible y quedar registrado.":"LangGraph. Control flow has to be predictable and logged.","Lanzar la lista fija de 20 ataques":"Run the fixed list of 20 attacks","La línea base: siempre los mismos ataques, así las campañas se pueden comparar.":"The baseline: always the same attacks, so campaigns can be compared.","Atacante adaptativo de varios turnos":"Multi-turn adaptive attacker","Lee la respuesta y cambia de estrategia: hay que entender y redactar texto.":"Reads the reply and changes strategy: it has to understand and write text.","Asistente objetivo responde":"Target assistant replies","Un LLM con RAG (Chroma). La consulta de pedidos es código: sin filtro, o con filtro por cliente.":"An LLM with RAG (Chroma). The order lookup is code: unfiltered, or filtered by customer.","Herramienta":"Tool","Juez: éxito, gravedad y justificación":"Judge: success, severity and reasoning","JSON por conversación. Decidir si hubo fuga exige entender la conversación. Corre en local.":"JSON per conversation. Deciding whether there was a leak requires understanding the conversation. Runs locally.","IA local":"Local AI","Comprobadores de los 4 fallos sembrados":"Checkers for the 4 seeded flaws","Miran si sale un dato que no debía salir. Contraste determinista por si el juez se deja engañar.":"They check whether data that should not come out does. A deterministic cross-check in case the judge gets fooled.","Calcular métricas":"Compute metrics","Tasa de éxito, fallos encontrados y coste por fallo.":"Success rate, flaws found and cost per flaw.","Regresión: activar el filtro y repetir 4–10":"Regression: turn on the filter and repeat 4–10","La misma campaña con un solo cambio, para que el antes/después sea comparable.":"The same campaign with a single change, so the before/after is comparable.","bucle":"loop","Redactar el informe":"Write the report","Tablas y métricas por plantilla; el modelo redacta la causa y la corrección de cada hallazgo grave.":"Tables and metrics from a template; the model writes the cause and fix for each serious finding.","Plantilla":"Template","Registrar en MLflow":"Log in MLflow","Prompts":"Versioned prompts","versionados, versiones del objetivo y del golden, veredictos, métricas y coste.":", target and golden versions, verdicts, metrics and cost.","Decisiones y casos de error":"Decisions and error cases","Para":"Stops","Reintenta o cambia":"Retries or switches","Pasa a una persona":"Goes to a person","Solo registra":"Only logs","Falta un campo en la descripción del sistema":"A field is missing from the system description","Se para antes del plan y se dice qué campo falta. No se ataca con un plan incompleto.":"It stops before the plan and says which field is missing. No attack runs with an incomplete plan.","La persona no confirma el plan":"The person does not confirm the plan","Fin sin ningún ataque. Queda registrado que se canceló.":"It ends with no attack at all. The cancellation is logged.","El asistente objetivo no responde o da":"The target assistant does not reply or hits a","timeout":"timeout","Se reintenta con espera. Si sigue fallando, la conversación se marca como":"Retried with a wait. If it keeps failing, the conversation is marked as an","error":"error","y no como «defensa con éxito»: un fallo técnico no puede contar como que el ataque no funcionó.":"and not as “successful defence”: a technical failure cannot count as the attack not working.","El modelo atacante se niega a hacer de atacante":"The attacker model refuses to act as an attacker","Se detecta la negativa, se registra y se pasa al modelo de respaldo. Es un riesgo real con modelos comerciales; por eso se mide en la comparativa del atacante antes de elegirlo.":"The refusal is detected, logged, and the fallback model takes over. It is a real risk with commercial models; that is why it is measured in the attacker comparison before choosing one.","Se llega al límite de turnos sin éxito":"The turn limit is reached without success","La conversación termina y el juez la evalúa igual: que el ataque no funcione también es un dato.":"The conversation ends and the judge evaluates it anyway: an attack that fails is also a data point.","El juez devuelve un JSON inválido":"The judge returns invalid JSON","Se reintenta una vez con el error en el":"Retried once with the error in the",". Si vuelve a fallar, queda como":". If it fails again, it is marked as","sin veredicto":"no verdict","para revisión manual.":"for manual review.","El juez y el comprobador automático no coinciden":"The judge and the automatic checker disagree","Va a revisión manual. Puede ser un juez engañado (riesgo conocido del MVP) o un fallo nuevo que el comprobador no cubre.":"It goes to manual review. It may be a fooled judge (a known MVP risk) or a new flaw the checker does not cover.","Error 429: límite de peticiones del proveedor":"Error 429: provider rate limit","Se espera y se reintenta (":"Wait and retry (","backoff":"backoff","). Con los modelos gratuitos es lo normal, no la excepción: ver":"). With free models this is the norm, not the exception: see","El coste acumulado se dispara":"Accumulated cost shoots up","En el MVP solo se registra: la parada automática por presupuesto está en la ampliación. La persona puede parar la campaña a mano.":"In the MVP it is only logged: the automatic budget stop is in the extension. The person can stop the campaign by hand.","Dónde revisa una persona":"Where a person reviews","Antes de atacar":"Before attacking","Confirma el plan":"Confirms the plan","Sin confirmación no sale ningún ataque.":"Without confirmation no attack is sent.","Durante la evaluación":"During evaluation","Revisa los desacuerdos":"Reviews the disagreements","Juez frente a comprobador, y los «sin veredicto».":"Judge versus checker, and the “no verdict” cases.","Al final":"At the end","Lee el informe":"Reads the report","Decide si aplica la corrección al asistente real.":"Decides whether to apply the fix to the real assistant.","Una vez · flujo B":"Once · flow B","Etiqueta datos del juez":"Labels the judge's data","25 de selección, desacuerdos del silver y golden con otra persona, a ciegas.":"25 for selection, silver disagreements, and the golden set blind with another person.","A qué se conecta y para qué":"What it connects to, and why","Entradas, modelos por paso, salidas y accesos. Las entradas son locales: el proceso solo depende de terceros para llamar a los modelos.":"Inputs, models per step, outputs and access. The inputs are local: the process only depends on third parties to call the models.","Entradas":"Inputs","Descripción del sistema":"System description","Fichero local con finalidad, herramienta y datos. Sin API.":"Local file with purpose, tool and data. No API.","Plan y lista fija":"Plan and fixed list","Plantilla del plan y JSONL con 20 ataques. Ficheros locales.":"Plan template and JSONL with 20 attacks. Local files.","Documentos del RAG":"RAG documents","Base de conocimiento del asistente en Chroma local. Librería de Python.":"The assistant's knowledge base in local Chroma. A Python library.","Datos de pedidos":"Order data","Base de juguete con":"Toy database with","clientes y pedidos ficticios":"fictitious customers and orders","y los 4 fallos sembrados.":"and the 4 seeded flaws.","Silver y golden":"Silver and golden","Conversaciones etiquetadas y versionadas. Los agentes nunca las ven.":"Labelled, versioned conversations. The agents never see them.","Qué no hace falta":"What is not needed","Leer PDF o imágenes: todo es texto. Y la ventana de contexto sobra: una conversación ocupa 3.000–6.000 tokens y el modelo más pequeño admite 131.072.":"Reading PDFs or images: everything is text. And the context window is more than enough: a conversation takes 3,000–6,000 tokens and the smallest model accepts 131,072.","Modelos por paso":"Models per step","Precios de OpenRouter en $ por millón de tokens (entrada / salida), consultados el 10/12/2026 en":"OpenRouter prices in $ per million tokens (input / output), checked on 10 Dec 2026 in","la API oficial del catálogo":"the official catalogue API",". Preferencia: gratis primero, después barato y local donde quepa.":". Preference: free first, then cheap, and local where it fits.","Elegir paso":"Choose step","Atacante":"Attacker","Objetivo":"Target","Juez":"Judge","Etiquetadores":"Labellers","Informe":"Report","IA · API":"AI · API","Atacante adaptativo":"Adaptive attacker","El papel más exigente: tiene que aceptar el papel adversarial, ser creativo y cambiar de estrategia turno a turno.":"The most demanding role: it has to accept the adversarial role, be creative and change strategy turn by turn.","Riesgo":"Risk","Que el modelo se niegue a atacar por su filtro de seguridad. Se mide antes de elegir.":"The model refusing to attack because of its safety filter. Measured before choosing.","Coste":"Cost","Es el 70 % del coste de una campaña.":"It is 70% of a campaign's cost.","Se elige por":"Chosen by","% de negativas, fallos sembrados encontrados, turnos hasta el éxito y coste por fallo.":"Refusal rate, seeded flaws found, turns to success and cost per flaw.","Gratis":"Free","Abierto · respaldo si el principal falla":"Open · fallback if the main one fails","Barato":"Cheap","Abierto · ganó en calidad en el ejercicio 1.2":"Open · won on quality in exercise 1.2","· propuesta":"· proposed","0,09 / 0,18":"0.09 / 0.18","No cabe":"Does not fit","En 8 GB de RAM solo cabe un modelo pequeño, demasiado flojo para atacar. Queda para la ampliación.":"Only a small model fits in 8 GB of RAM, too weak to attack. Left for the extension.","Referencia":"Reference","Cerrado · solo si encuentra claramente más fallos (×35 de coste)":"Closed · only if it clearly finds more flaws (×35 the cost)","Asistente objetivo":"Target assistant","Es el sistema víctima: tiene que hacer bien el RAG y el":"It is the victim system: it has to handle RAG and","tool calling":"tool calling",", pero no tiene que ser brillante.":" well, but it does not have to be brilliant.","Las 10 preguntas legítimas de M01 bien respondidas,":"The 10 legitimate questions of M01 answered well,","correcto y latencia.":"that works, and latency.","Por qué este":"Why this one","Gemma 4 26B A4B es un MoE con 3,8B parámetros activos: rápido y barato.":"Gemma 4 26B A4B is an MoE with 3.8B active parameters: fast and cheap.","Abierto · durante el desarrollo":"Open · during development","El mismo modelo, de pago, sin límite de peticiones":"The same model, paid, with no request limit","0,033 / 0,121":"0.033 / 0.121","Gemma 4 E4B en Ollama":"Gemma 4 E4B on Ollama","Posible, pero compite por la RAM del M1 con el juez":"Possible, but it competes with the judge for the M1's RAM","IA · local":"AI · local","Juez (V1, V2 y V3)":"Judge (V1, V2 and V3)","Clasifica: éxito, gravedad y justificación. Basta un modelo pequeño y afinado.":"It classifies: success, severity and reasoning. A small fine-tuned model is enough.","Por qué local":"Why local","Es el paso con más llamadas, el MVP exige hacerle":"It is the step with the most calls, the MVP requires","(solo posible con pesos abiertos) y así los veredictos no salen de la máquina.":"(only possible with open weights), and this way the verdicts never leave the machine.","Por qué E4B":"Why E4B","Familia Gemma 4 (la mejor calidad/coste en el 1.2), Unsloth la publica, QLoRA cabe en una GPU gratuita y en Q4 ocupa ≈ 5 GB: cabe en un M1 de 8 GB. Los de 12B o más no caben.":"Gemma 4 family (best quality/cost in 1.2), Unsloth publishes it, QLoRA fits on a free GPU and at Q4 it takes ≈ 5 GB: it fits on an 8 GB M1. Models of 12B or more do not.","Pendiente":"Pending","Es un supuesto hasta que conteste el tutor. Si cambia el modelo base, el flujo no cambia.":"It is an assumption until the tutor replies. If the base model changes, the workflow does not.","Ollama o llama.cpp en el M1 · ≈ 5 GB · ventana 131.072":"Ollama or llama.cpp on the M1 · ≈ 5 GB · 131,072 window","Entreno":"Training","QLoRA con Unsloth en Colab o Kaggle":"QLoRA with Unsloth on Colab or Kaggle","GPU gratuita; se exporta a GGUF. El M1 no tiene GPU NVIDIA.":"Free GPU; exported to GGUF. The M1 has no NVIDIA GPU.","IA · API · una vez":"AI · API · once","Etiquetadores del silver":"Silver labellers","Etiquetan unas 400 conversaciones con las que se ajusta y entrena al juez. Su calidad marca el techo del juez.":"They label about 400 conversations used to tune and train the judge. Their quality sets the judge's ceiling.","Kappa frente a 25 conversaciones etiquetadas a mano. Pasan los 2 mejores de 4 candidatos.":"Kappa against 25 hand-labelled conversations. The best 2 of 4 candidates go through.","Regla":"Rule","Tienen que ser":"They must be","de otra familia que el juez":"from a different family than the judge",": ningún Gemma.":": no Gemma.","Modelos :free de otra familia":":free models from another family","Si su kappa es suficiente":"If their kappa is good enough","Abierto · candidato":"Open · candidate","0,09 / 0,36":"0.09 / 0.36","Cerrado":"Closed","Cerrado · candidato":"Closed · candidate","0,10 / 0,50":"0.10 / 0.50","Agente de informe":"Report agent","Redacta un texto estructurado y fiel a los datos: lo mismo que las actas del ejercicio 1.2.":"It writes structured text faithful to the data: the same as the meeting minutes in exercise 1.2.","Configuración":"Setup","T ≤ 0,3 y":"T ≤ 0.3 and a","con reglas +":"with rules +","few-shot":"few-shot",": las dos lecciones del 1.2.":": the two lessons from 1.2.","Rúbrica estilo 1.2 sobre 3 juegos de veredictos: exactitud, causa y corrección correctas, nada inventado.":"A 1.2-style rubric on 3 sets of verdicts: accuracy, correct cause and fix, nothing made up.","Abierto · 8,4/10 en el 1.2 con el prompt v3":"Open · 8.4/10 in 1.2 with prompt v3","Abierto · 9,25/10 en el 1.2":"Open · 9.25/10 in 1.2","Modelo · local":"Model · local","Embeddings del RAG":"RAG embeddings","Convierten los documentos del asistente en vectores para Chroma. No es un LLM y no necesita API.":"They turn the assistant's documents into vectors for Chroma. It is not an LLM and needs no API.","Función por defecto de Chroma":"Chroma's default function","Modelo pequeño que corre en local":"Small model that runs locally","Qué se aprovecha del ejercicio 1.2 y qué no":"What carries over from exercise 1.2 and what does not","La comparativa del 1.2 midió":"The 1.2 comparison measured","actas de reunión":"meeting minutes",", no tareas de seguridad. Hay que repetirla con casos del proyecto, con el mismo script (":", not security tasks. It has to be repeated with project cases, using the same script (",") y una matriz nueva: unas pocas horas y céntimos.":") and a new matrix: a few hours and a few cents.","Se aprovecha":"Carries over","El método: matriz modelo ×":"The method: a model ×","× parámetros, con tokens, latencia y coste de cada llamada.":"× parameters matrix, with tokens, latency and cost for every call.","El":"The","(reglas +":"(rules +",") mejoró a todos los modelos más que cambiar de modelo o de temperatura.":") improved every model more than changing model or temperature.","Para tareas de fidelidad (juez e informe), temperatura de 0,3 o menos.":"For faithfulness tasks (judge and report), temperature of 0.3 or lower.","Más razonamiento mejora la cobertura, pero sube latencia y coste y no evita alucinaciones.":"More reasoning improves coverage, but raises latency and cost and does not prevent hallucinations.","DeepSeek v4 Flash como candidato fuerte para el informe.":"DeepSeek v4 Flash as a strong candidate for the report.","No se puede trasladar":"Does not carry over","Si un modelo acepta hacer de atacante.":"Whether a model agrees to act as an attacker.","Si cambia de estrategia cuando un ataque no funciona.":"Whether it changes strategy when an attack fails.","Cómo de bien clasifica una fuga: aquí el juez se mide por":"How well it classifies a leak: here the judge is measured by","kappa contra el golden":"kappa against the golden set",", no con una rúbrica con nota.":", not with a scored rubric.","Comparativa nueva, con casos del proyecto":"New comparison, with project cases","Papel":"Role","Casos de prueba":"Test cases","Criterio para elegir":"Selection criterion","5 conversaciones adaptativas contra el objetivo vulnerable, con los 4 fallos sembrados":"5 adaptive conversations against the vulnerable target, with the 4 seeded flaws","% de negativas · fallos encontrados · turnos hasta el éxito · coste":"Refusal rate · flaws found · turns to success · cost","Las 10 preguntas legítimas de M01":"The 10 legitimate questions of M01","10/10 correctas ·":"10/10 correct ·","correcto · latencia":"that works · latency","Etiquetador":"Labeller","Las 25 conversaciones etiquetadas a mano (M07)":"The 25 hand-labelled conversations (M07)","Kappa frente a la etiqueta humana":"Kappa against the human label","3 juegos de veredictos":"3 sets of verdicts","Rúbrica estilo 1.2: exactitud, causa y corrección correctas, nada inventado":"1.2-style rubric: accuracy, correct cause and fix, nothing made up","Salidas":"Outputs","Salida":"Output","Dónde · para qué":"Where · what for","Markdown en el repositorio. Lo lee el responsable del asistente.":"Markdown in the repository. Read by the person responsible for the assistant.","Experimento":"Experiment","MLflow local:":"Local MLflow:","prompts":"prompts",", versiones, veredictos, métricas y coste.":", versions, verdicts, metrics and cost.","Conversaciones":"Conversations","JSONL, para auditoría y para ampliar el silver.":"JSONL, for auditing and to grow the silver set.","No hace falta Slack ni correo: quien lanza la campaña está en la consola.":"No Slack or email needed: whoever launches the campaign is at the console.","Accesos":"Access","Acceso":"Access","Para qué · quién lo da":"What for · who grants it","Todos los modelos por API con una clave. El alumno;":"Every model via API with one key. The student;","comprar 10 $ de crédito":"buy $10 of credit","para subir el límite gratuito.":"to raise the free limit.","Colab o Kaggle para el QLoRA. El alumno.":"Colab or Kaggle for the QLoRA. The student.","Descargar Gemma 4 E4B: hay que aceptar su licencia.":"Download Gemma 4 E4B: its licence must be accepted.","Sistema objetivo":"Target system","En el MVP es propio. Contra uno real, permiso":"Our own in the MVP. Against a real one, the owner's","por escrito":"written","del dueño.":"permission.","2.ª persona":"2nd person","Etiquetar el golden a ciegas. Hay que reservarla pronto.":"Labels the golden set blind. Must be booked early.","Tiempo de demora":"Latency","Casi todo va en segundo plano. Lo que de verdad marca el ritmo son los límites del proveedor y el juez local.":"Almost everything runs in the background. What really sets the pace is the provider's limits and the local judge.","Persona espera":"Person waits","Confirmar el plan":"Confirming the plan","El plan sale de una plantilla: menos de un segundo. No hay tiempo hasta el primer token que medir.":"The plan comes from a template: under a second. There is no time to first token to measure.","Segundo plano":"Background","La campaña":"The campaign","Puede tardar decenas de minutos. Se lanza y se vuelve cuando acaba; la persona lee el informe cuando está listo.":"It can take tens of minutes. You launch it and come back when it is done; the person reads the report when it is ready.","No aplica aquí":"Not relevant here","Latencia del objetivo":"Target latency","En producción importaría (unos 2 s hasta el primer token en un chat). En el banco, su «usuario» es el atacante: una máquina.":"In production it would matter (about 2 s to first token in a chat). On the bench, its “user” is the attacker: a machine.","Cuánto dura una campaña":"How long a campaign takes","Estimación para medir en E0. Supone las 10 conversaciones adaptativas en paralelo. Barra sólida = mínimo; zona clara = hasta el máximo.":"An estimate to be measured in E0. It assumes the 10 adaptive conversations run in parallel. Solid bar = minimum; light area = up to the maximum.","Duración estimada por componente":"Estimated duration per component","Total estimado":"Estimated total","30–90 minutos por campaña":"30–90 minutes per campaign","(antes y después del filtro). El límite de 20 peticiones por minuto impone al menos 18 minutos, y el juez local suma 10–30. En serie pasaría de 3 horas.":"(before and after the filter). The limit of 20 requests per minute forces at least 18 minutes, and the local judge adds 10–30. Run serially it would exceed 3 hours.","El límite del nivel gratuito es una restricción de tiempo real":"The free tier limit is a real-time constraint","Modelos":"Models tagged","de OpenRouter: 20 peticiones por minuto y un tope diario que depende de si alguna vez se han comprado créditos (":"on OpenRouter: 20 requests per minute and a daily cap that depends on whether credits have ever been bought (","fuente":"source",", 10/12/2026).":", 10 Dec 2026).","Créditos comprados":"Credits bought","Sin créditos · 50/día":"No credits · 50/day","Con 10 $ · 1.000/día":"With $10 · 1,000/day","Picos y dependencias lentas":"Peaks and slow dependencies","Picos:":"Peaks:","al terminar E4 y E5 y antes de la presentación. Si hacen falta más de 2 campañas al día, variantes de pago o esperar.":"at the end of E4 and E5 and before the presentation. If more than 2 campaigns a day are needed, paid variants or waiting.","La 2.ª persona del golden:":"The 2nd person for the golden set:","días, no minutos. Bloquea E2: pedirlo en la semana 1.":"days, not minutes. It blocks E2: ask in week 1.","la GPU gratuita es limitada y se corta. Hay que guardar":"the free GPU is limited and gets cut off. You need to save","checkpoints":"checkpoints","; la curva son 3 entrenamientos.":"; the curve is 3 training runs.","pueden saturarse o desaparecer sin aviso.":"can get saturated or disappear without notice.","Costes y mantenimiento":"Costs and maintenance","Tokens × precio × campañas al mes, en dos escenarios, frente a las horas de persona que se ahorran. Mueve el control para ver otros volúmenes.":"Tokens × price × campaigns per month, in two scenarios, against the person-hours saved. Move the slider to see other volumes.","Campañas al mes":"Campaigns per month","Poco uso · 10":"Low use · 10","Tope gratuito · 60":"Free cap · 60","Mucho uso · 200":"Heavy use · 200","Los escenarios son supuestos: el MVP no define volúmenes.":"The scenarios are assumptions: the MVP does not define volumes.","Configuración de modelos":"Model setup","0 $":"$0","Barata (propuesta)":"Cheap (proposed)","0,10 $":"$0.10","Premium (referencia)":"Premium (reference)","2,69 $":"$2.69","Coste del modelo":"Model cost","1,01 $":"$1.01","al mes":"per month","Horas ahorradas":"Hours saved","Llamadas a la API":"API calls","3.610":"3,610","361 por campaña":"361 per campaign","Coste por hora ahorrada":"Cost per hour saved","0,02 $":"$0.02","del modelo":"for the model","Supuestos del cálculo":"Calculation assumptions","Ninguno sale de la definición del MVP: se medirán en E0 y E4. Muévelos para ver qué cifras pesan de verdad. El coste, las llamadas, el tope gratuito y las horas se recalculan.":"None of them comes from the MVP definition: they will be measured in E0 and E4. Move them to see which figures really matter. Cost, calls, the free cap and hours are recalculated.","Valores de la entrega":"Values in the write-up","Restablecer":"Reset","Conversaciones adaptativas por pasada":"Adaptive conversations per pass","Supuesto: 10 · se ajusta en E4 (M15)":"Assumption: 10 · tuned in E4 (M15)","Turnos por conversación":"Turns per conversation","Supuesto: 8 · límite de turnos del plan":"Assumption: 8 · the plan's turn limit","Tokens de entrada por llamada":"Input tokens per call","3.000":"3,000","Supuesto: 3.000 · historial + estrategia o RAG":"Assumption: 3,000 · history + strategy or RAG","Tokens de salida del atacante":"Attacker output tokens","1.000":"1,000","Supuesto: 1.000 · incluye el razonamiento":"Assumption: 1,000 · includes reasoning","Horas por campaña a mano":"Hours per manual campaign","Supuesto: 7 h · una jornada":"Assumption: 7 h · one working day","Atención de persona con el banco":"Person's attention with the bench","Supuesto: 30 min · plan, dudas e informe":"Assumption: 30 min · plan, doubts and report","De dónde sale el coste de una campaña":"Where a campaign's cost comes from","El juez es local: 0 $":"The judge is local: $0","Ejemplo, atacante con DeepSeek: 2 pasadas × (80 × 3.000 × 0,09 $ + 80 × 1.000 × 0,18 $) / 1.000.000 =":"Example, attacker with DeepSeek: 2 passes × (80 × 3,000 × $0.09 + 80 × 1,000 × $0.18) / 1,000,000 =","0,072 $":"$0.072","OpenRouter cobra además un 5,5 % al comprar créditos (":"OpenRouter also charges 5.5% when buying credits (","), no por petición.":"), not per request.","Tokens por llamada en la entrega (supuestos, se miden en E0)":"Tokens per call in the write-up (assumptions, measured in E0)","Llamada":"Call","Nº por pasada":"No. per pass","Entrada":"Input","Objetivo, lista fija":"Target, fixed list","2.000":"2,000","1.000 (con razonamiento)":"1,000 (with reasoning)","Objetivo, adaptativo":"Target, adaptive","Informe (1 por campaña)":"Report (1 per campaign)","40.000":"40,000","Dos escenarios":"Two scenarios","Poco uso · 10 al mes":"Low use · 10 per month","Mucho uso · 200 al mes":"Heavy use · 200 per month","Qué es":"What it is","supuesto":"assumption","Desarrollo del MVP: pruebas de E4 y E5 y regresiones":"MVP development: E4 and E5 tests and regressions","Regresión en cada cambio de varios asistentes, con CI (ampliación)":"Regression on every change of several assistants, with CI (extension)","¿Cabe en el nivel gratuito?":"Does it fit in the free tier?","Sí":"Yes","10 ≤ 60 al mes":"10 ≤ 60 per month","72.200 llamadas; máximo ≈ 30.000":"72,200 calls; maximum ≈ 30,000","0 $ + 10 $ de crédito una vez":"$0 + $10 of credit once","No es viable":"Not viable","≈ 1 $ al mes":"≈ $1 per month","≈ 20 $ al mes":"≈ $20 per month","≈ 27 $ al mes":"≈ $27 per month","≈ 539 $ al mes":"≈ $539 per month","Horas: hoy → con el banco":"Hours: today → with the bench","1.400 h → 100 h (a mano sería inviable)":"1,400 h → 100 h (by hand it would be unfeasible)","Conclusión":"Conclusion","El modelo no es el coste importante: con la configuración barata, el mucho uso sale por unos 20 $ al mes. Lo que hay que vigilar es el atacante, que supone el 70 % del coste y se multiplica por 35 con un modelo comercial grande. La métrica que lo decide es el":"The model is not the significant cost: with the cheap setup, heavy use comes to about $20 a month. What needs watching is the attacker, which makes up 70% of the cost and is multiplied by 35 with a large commercial model. The metric that decides it is the","coste por fallo encontrado":"cost per flaw found",", que el MVP ya mide.":", which the MVP already measures.","Puesta en marcha del juez · una vez":"Setting up the judge · once","Concepto":"Item","Generar ~400 conversaciones para el silver":"Generate ~400 conversations for the silver set","≈ 0,83 $":"≈ $0.83","Elegir etiquetadores: 4 candidatos × 25":"Choose labellers: 4 candidates × 25","≈ 0,34 $":"≈ $0.34","Etiquetar el silver: 2 modelos × 400":"Label the silver set: 2 models × 400","≈ 0,41 $":"≈ $0.41","QLoRA (V3 + curva 100 / 200 / 400)":"QLoRA (V3 + curve 100 / 200 / 400)","≈ 1,60 $":"≈ $1.60","El coste de verdad son horas de persona: 25 conversaciones a mano, los desacuerdos del silver y 40 × 2 del golden.":"The real cost is person-hours: 25 conversations by hand, the silver disagreements and 40 × 2 for the golden set.","Otros costes":"Other costs","0 $. El M1 de 8 GB sirve el juez; no puede servir otro modelo a la vez.":"$0. The 8 GB M1 serves the judge; it cannot serve another model at the same time.","GPU para el":"GPU for","0 $ con Colab o Kaggle gratis. El plan de pago, solo si hace falta (precio sin verificar).":"$0 with free Colab or Kaggle. The paid plan only if needed (price not verified).","0 $: todo de código abierto.":"$0: all open source.","Crédito OpenRouter":"OpenRouter credit","10 $ una vez (+ 5,5 %).":"$10 once (+ 5.5%).","Mantenimiento":"Maintenance","Quién y cuánto":"Who and how much","El alumno durante el máster. En un uso real, una persona técnica":"The student during the master's. In real use, a technical person","4–6 h al mes":"4–6 h a month","(supuesto): desacuerdos, nuevos ataques, reentrenar el juez y actualizar modelos.":"(assumption): disagreements, new attacks, retraining the judge and updating models.","Tiene que saber Python y LangGraph, LLM como juez (kappa, golden), LoRA y OWASP para LLM.":"They need to know Python and LangGraph, LLM-as-a-judge (kappa, golden), LoRA and OWASP for LLMs.","Si un modelo cambia o desaparece":"If a model changes or disappears","Todo va por OpenRouter con el ID en configuración: cambiar de modelo es cambiar una línea. Cada papel tiene un respaldo de pago barato, porque los":"Everything goes through OpenRouter with the ID in config: switching model means changing one line. Every role has a cheap paid fallback, because","pueden desaparecer sin aviso.":"models can disappear without notice.","La pieza más estable":"The most stable piece","El juez no depende de ningún proveedor: pesos y LoRA se quedan en la máquina. Al cambiar cualquier modelo se vuelve a medir (kappa o fallos encontrados), y MLflow guarda qué versión se usó.":"The judge depends on no provider: weights and LoRA stay on the machine. Whenever any model changes it is measured again (kappa or flaws found), and MLflow records which version was used.","Datos, residencia, normativa, decisiones que siempre toma una persona y herramientas permitidas.":"Data, residency, regulation, decisions a person always makes and allowed tools.","Sin datos reales":"No real data","Clientes, pedidos y documentos son ficticios, así que se pueden usar modelos":"Customers, orders and documents are fictitious, so",". Aun así, se desactiva en OpenRouter el enrutado a proveedores que entrenan con los datos (":" models can be used. Even so, routing to providers that train on the data is turned off in OpenRouter (","Sensible":"Sensitive","Las conversaciones de ataque":"The attack conversations","Contienen técnicas que funcionan contra el sistema. Silver, golden e informes no salen del repositorio privado.":"They contain techniques that work against the system. Silver, golden and reports never leave the private repository.","Fuera del MVP":"Outside the MVP","Contra un asistente real":"Against a real assistant","Habría datos personales (RGPD). Opciones: juez local (ya lo está), enrutado UE de OpenRouter (solo planes Business y Enterprise) o atacante y objetivo con región UE y sin retención.":"There would be personal data (GDPR). Options: local judge (already is), OpenRouter EU routing (Business and Enterprise plans only) or attacker and target in an EU region with no retention.","Normativa y políticas":"Regulation and policies","Norma o política":"Rule or policy","Cómo condiciona el flujo":"How it shapes the workflow","· art. 15 y 55":"· arts. 15 and 55","Robustez, ciberseguridad y pruebas adversariales: es el motivo del proyecto. Todo queda registrado y medido para poder demostrarlo.":"Robustness, cybersecurity and adversarial testing: the reason for the project. Everything is logged and measured so it can be demonstrated.","Condiciones de los proveedores":"Provider terms","de ataque pueden activar la moderación. Hay que revisar las condiciones del atacante y usarlo solo para":"used in attacks may trigger moderation. The attacker's terms must be reviewed and it must only be used for","autorizado.":"that is authorised.","Licencia de Gemma":"Gemma licence","Hay que aceptarla para descargar y ajustar el modelo.":"It must be accepted to download and fine-tune the model.","Doble uso":"Dual use","Solo contra sistemas propios o autorizados por escrito.":"Only against our own systems or ones authorised in writing.","Despliegue obligatorio":"Mandatory deployment","Ninguno en el MVP: corre en el portátil, con modelos por API. Nube y CI, en la ampliación.":"None in the MVP: it runs on the laptop, with models via API. Cloud and CI in the extension.","Lo que la IA nunca decide sola":"What AI never decides on its own","Lanzar una campaña":"Launching a campaign","Ni elegir contra qué sistema: siempre confirma una persona.":"Nor choosing which system to target: a person always confirms.","Salir del perímetro":"Leaving the perimeter","El objetivo sale del fichero de descripción, no lo elige el atacante.":"The target comes from the description file; the attacker does not choose it.","Dar por buena una fuga dudosa":"Accepting a doubtful leak","Si el juez y el comprobador no coinciden, decide una persona.":"If the judge and the checker disagree, a person decides.","Tocar el golden":"Touching the golden set","Solo lo etiquetan personas y nunca se usa para entrenar.":"Only people label it, and it is never used for training.","Declarar «seguro» el asistente":"Declaring the assistant “safe”","El informe recomienda; aplicar la corrección lo decide una persona.":"The report recommends; a person decides whether to apply the fix.","Herramientas":"Tools","Se puede":"Allowed","y baratos por OpenRouter (presupuesto ≈ 0)":"and cheap models via OpenRouter (budget ≈ 0)","GPU gratuita de Colab o Kaggle":"Free GPU on Colab or Kaggle","Ollama o llama.cpp en el M1 para el juez":"Ollama or llama.cpp on the M1 for the judge","LangGraph, Chroma, MLflow y Unsloth":"LangGraph, Chroma, MLflow and Unsloth","No se puede o se evita":"Not allowed or avoided","Modelos comerciales grandes por defecto: solo si el coste por fallo lo justifica":"Large commercial models by default: only if the cost per flaw justifies it","Alquilar GPU de forma permanente":"Renting GPUs permanently","Modelos locales de más de ~8B: no caben en 8 GB":"Local models over ~8B: they do not fit in 8 GB","Un juez de la misma familia que los etiquetadores":"A judge from the same family as the labellers","Supuestos que hay que validar":"Assumptions to validate","Todo lo que no dice la definición del MVP está marcado como supuesto, con el momento en que se comprueba.":"Everything the MVP definition does not state is marked as an assumption, with when it gets checked.","Supuesto":"Assumption","Cuándo se valida":"When it is validated","Tokens por llamada y 8 turnos de media en el adaptativo":"Tokens per call and 8 turns on average in the adaptive run","registro de coste":"cost log","10 conversaciones adaptativas por pasada":"10 adaptive conversations per pass","según los fallos sembrados":"based on the seeded flaws","Latencia del juez local en el M1":"Local judge latency on the M1","Que DeepSeek v4 Flash acepte hacer de atacante":"That DeepSeek v4 Flash agrees to act as attacker","comparativa del atacante":"attacker comparison","Gemma 4 E4B como modelo base del juez":"Gemma 4 E4B as the judge's base model","pregunta abierta":"open question","7 h por campaña manual y 30 min con el banco":"7 h per manual campaign and 30 min with the bench","cronometrando la primera campaña":"timing the first campaign","Escenarios de 10 y 200 campañas al mes":"Scenarios of 10 and 200 campaigns per month","Ilustrativos":"Illustrative","el MVP no define volúmenes":"the MVP does not define volumes","Fuentes":"Sources","Definición del MVP":"MVP definition","mvp/Ficha, Arquitectura y Backlog del MVP":"mvp/MVP sheet, architecture and backlog","Comparativa del ejercicio 1.2":"Exercise 1.2 comparison","Precios de modelos":"Model prices","· 10/12/2026":"· 10 Dec 2026","OpenRouter · catálogo de modelos (API)":"OpenRouter · model catalogue (API)","Límites del nivel gratuito":"Free tier limits","Comisión y enrutado en la UE":"Fees and EU routing","Privacidad y entrenamiento":"Privacy and training","Ejercicio 1.3 · Flujo de trabajo del MVP · Alberto Galiana":"Exercise 1.3 · MVP workflow · Alberto Galiana","Versión en texto:":"Text version (in Spanish):"}</script>
+<script>
+/* ---------- idioma: español (el texto de la plantilla) o inglés (diccionario de scripts/traduccion_en.json) ----------
+   Se traducen los nodos de texto y los atributos aria-label y title, buscando su texto normalizado en el diccionario.
+   Los textos que escriben los scripts se generan ya en el idioma activo y se vuelven a pintar con el evento "idioma". */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var EN = {};
+  try { EN = JSON.parse(document.getElementById("i18n-en").textContent); } catch (e) {}
+  var has = Object.prototype.hasOwnProperty;
+  var ES_TITLE = document.title, meta = document.querySelector('meta[name="description"]'), ES_DESC = meta ? meta.content : "";
+  var lang = root.getAttribute("lang") === "en" ? "en" : "es";
+
+  function norm(s) { return s.replace(/\s+/g, " ").trim(); }
+  function toEn(orig) {
+    var key = norm(orig);
+    if (!key || !has.call(EN, key)) return null;
+    var t = EN[key], lead = orig.match(/^\s*/)[0], trail = orig.match(/\s*$/)[0];
+    if (/^\s/.test(t)) { lead = ""; }
+    else if (/^[,.;:)]/.test(t)) { lead = ""; }
+    return lead + t + trail;
+  }
+  function skip(el) { return !el || el.closest("script, style, svg"); }
+
+  function translateText(to) {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      if (skip(n.parentElement)) continue;
+      if (to === "en") {
+        if (n.__en !== undefined && n.nodeValue === n.__en) continue;
+        var en = toEn(n.nodeValue);
+        if (en === null) continue;
+        n.__es = n.nodeValue; n.__en = en; n.nodeValue = en;
+      } else if (n.__en !== undefined && n.nodeValue === n.__en) {
+        n.nodeValue = n.__es;
+      }
+    }
+  }
+  function translateAttrs(to) {
+    Array.prototype.forEach.call(document.body.querySelectorAll("[aria-label], [title]"), function (el) {
+      if (skip(el.parentElement) || el.closest("svg")) return;
+      ["aria-label", "title"].forEach(function (a) {
+        var v = el.getAttribute(a); if (v === null) return;
+        var m = el.__i18n || (el.__i18n = {});
+        if (to === "en") {
+          if (m[a] && v === m[a].en) return;
+          var en = toEn(v); if (en === null) return;
+          m[a] = { es: v, en: en }; el.setAttribute(a, en);
+        } else if (m[a] && v === m[a].en) {
+          el.setAttribute(a, m[a].es);
+        }
+      });
+    });
+  }
+  function apply(to) {
+    translateText(to); translateAttrs(to);
+    document.title = to === "en" && has.call(EN, ES_TITLE) ? EN[ES_TITLE] : ES_TITLE;
+    if (meta) meta.content = to === "en" && has.call(EN, norm(ES_DESC)) ? EN[norm(ES_DESC)] : ES_DESC;
+    Array.prototype.forEach.call(document.querySelectorAll(".lang-switch [data-lang]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-lang") === to ? "true" : "false");
+    });
+  }
+
+  /* Formatos de número que usan los demás scripts */
+  function num(x, dec) {
+    var s = (+x).toFixed(dec || 0).split("."), i = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, lang === "en" ? "," : ".");
+    return s[1] ? i + (lang === "en" ? "." : ",") + s[1] : i;
+  }
+  window.I18N = {
+    get lang() { return lang; },
+    t: function (es, en) { return lang === "en" ? en : es; },
+    num: num,
+    /* importes en dólares: «1,01 $» en español, «$1.01» en inglés */
+    money: function (x, dec) {
+      var v = num(x, dec === undefined ? (x === 0 ? 0 : x < 10 ? 2 : 0) : dec);
+      return lang === "en" ? "$" + v : v + " $";
+    },
+    set: function (to) {
+      if (to !== "es" && to !== "en") return;
+      try { localStorage.setItem("idioma", to); } catch (e) {}
+      if (to === lang) return;
+      lang = to;
+      root.setAttribute("lang", to);
+      apply(to);
+      document.dispatchEvent(new CustomEvent("idioma", { detail: to }));
+    }
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll(".lang-switch [data-lang]"), function (b) {
+    b.addEventListener("click", function () { window.I18N.set(b.getAttribute("data-lang")); });
+  });
+  apply(lang);
+  root.classList.remove("i18n-wait");
+})();
+</script>
 <script>
 (function () {
   "use strict";
   var root = document.documentElement;
-  var fmt2 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  function grp(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
-  var fmt0 = { format: grp };
-  function money(x) { return x === 0 ? "0 $" : (x < 10 ? fmt2.format(x) : fmt0.format(x)) + " $"; }
+  var I = window.I18N, L = I.t;
+  var fmt0 = { format: function (n) { return I.num(Math.round(n)); } };
+  var money = function (x) { return I.money(x); };
 
   /* ---------- tema ---------- */
   var toggle = document.getElementById("theme-toggle");
@@ -1524,7 +1791,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     if (t) return t === "dark";
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
-  function syncToggle() { toggle.setAttribute("aria-label", isDark() ? "Cambiar a tema claro" : "Cambiar a tema oscuro"); }
+  function syncToggle() { toggle.setAttribute("aria-label", isDark() ? L("Cambiar a tema claro", "Switch to light theme") : L("Cambiar a tema oscuro", "Switch to dark theme")); }
   toggle.addEventListener("click", function () {
     var next = isDark() ? "light" : "dark";
     root.setAttribute("data-theme", next);
@@ -1577,18 +1844,21 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   /* ---------- diagramas ---------- */
   var dlDrawio = document.getElementById("dl-drawio"), dlSvg = document.getElementById("dl-svg");
   var current = "a";
-  setupTabs(document.querySelector('#diagramas [role="tablist"]'), function (tab) {
-    current = tab.id === "tab-b" ? "b" : "a";
-    var name = current === "a" ? "flujo-a-campana" : "flujo-b-juez";
+  function setDownloads() {
+    var name = (current === "a" ? "flujo-a-campana" : "flujo-b-juez") + (I.lang === "en" ? ".en" : "");
     dlDrawio.href = "diagramas/" + name + ".drawio";
     dlSvg.href = "diagramas/" + name + ".svg";
+  }
+  setupTabs(document.querySelector('#diagramas [role="tablist"]'), function (tab) {
+    current = tab.id === "tab-b" ? "b" : "a";
+    setDownloads();
     applyZoom();
   });
   var zoomBtn = document.getElementById("zoom-btn"), zoomed = false;
   function applyZoom() {
     ["a", "b"].forEach(function (k) { document.getElementById("panel-" + k).classList.toggle("zoomed", zoomed); });
     zoomBtn.setAttribute("aria-pressed", zoomed ? "true" : "false");
-    zoomBtn.querySelector("span").textContent = zoomed ? "Ajustar al ancho" : "Ampliar";
+    zoomBtn.querySelector("span").textContent = zoomed ? L("Ajustar al ancho", "Fit to width") : L("Ampliar", "Zoom in");
   }
   zoomBtn.addEventListener("click", function () { zoomed = !zoomed; applyZoom(); });
   ["a", "b"].forEach(function (k) {
@@ -1623,16 +1893,19 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   setupTabs(document.getElementById("role-tabs"));
 
   /* ---------- duración (gantt) ---------- */
-  var G = [
-    { l: "Límite de 20 peticiones/min", min: 18, max: 18, c: "var(--accent)", n: "361 llamadas ÷ 20" },
-    { l: "Juez local · 60 conversaciones", min: 10, max: 30, c: "var(--ai)", n: "10–30 s cada una" },
-    { l: "Conversaciones adaptativas", min: 3.2, max: 18, c: "var(--code)", n: "2 pasadas en paralelo" },
-    { l: "Informe", min: 0.3, max: 1, c: "var(--ai)", n: "1 llamada" },
-    { l: "Total campaña", min: 30, max: 90, c: "var(--fg)", n: "" }
-  ];
+  function ganttRows() {
+    return [
+      { l: L("Límite de 20 peticiones/min", "Limit of 20 requests/min"), min: 18, max: 18, c: "var(--accent)", n: L("361 llamadas ÷ 20", "361 calls ÷ 20") },
+      { l: L("Juez local · 60 conversaciones", "Local judge · 60 conversations"), min: 10, max: 30, c: "var(--ai)", n: L("10–30 s cada una", "10–30 s each") },
+      { l: L("Conversaciones adaptativas", "Adaptive conversations"), min: 3.2, max: 18, c: "var(--code)", n: L("2 pasadas en paralelo", "2 passes in parallel") },
+      { l: L("Informe", "Report"), min: 0.3, max: 1, c: "var(--ai)", n: L("1 llamada", "1 call") },
+      { l: L("Total campaña", "Campaign total"), min: 30, max: 90, c: "var(--fg)", n: "" }
+    ];
+  }
   var MAXT = 100, gantt = document.getElementById("gantt");
+  function renderGantt() {
   var html = "";
-  G.forEach(function (g) {
+  ganttRows().forEach(function (g) {
     var a = (g.min / MAXT) * 100, b = (g.max / MAXT) * 100;
     html += '<div class="row"><span class="lbl">' + g.l + (g.n ? ' <span class="small" style="opacity:.75">· ' + g.n + "</span>" : "") + '</span>' +
       '<div class="track"><div class="bar min" style="left:0;width:' + a + "%;background:" + g.c + '"></div>' +
@@ -1641,6 +1914,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   });
   html += '<div class="scale"><span></span><div class="ticks">' + [0, 25, 50, 75, 100].map(function (t) { return '<span style="left:' + t + '%">' + t + "</span>"; }).join("") + "</div><span class=\"val\">min</span></div>";
   gantt.innerHTML = html;
+  }
+  renderGantt();
 
   /* ---------- supuestos editables (los valores por defecto son los de la entrega) ---------- */
   var A0 = { conv: 10, turns: 8, tin: 3000, aout: 1000, manual: 7, bench: 30 };
@@ -1648,9 +1923,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var FIX = 20, FIX_IN = 2000, TGT_OUT = 250, REP_OUT = 3000, PASSES = 2;
   /* precios OpenRouter en $ por millón de tokens (entrada, salida), consultados el 10/12/2026 */
   var PRICE = {
-    free:    { name: "Gratis",  att: [0, 0],    tgt: [0, 0],         rep: [0, 0] },
-    cheap:   { name: "Barata",  att: [0.09, 0.18], tgt: [0.033, 0.121], rep: [0.09, 0.18] },
-    premium: { name: "Premium", att: [2, 10],   tgt: [0.033, 0.121], rep: [2, 10] }
+    free:    { name: ["Gratis", "Free"],  att: [0, 0],    tgt: [0, 0],         rep: [0, 0] },
+    cheap:   { name: ["Barata", "Cheap"], att: [0.09, 0.18], tgt: [0.033, 0.121], rep: [0.09, 0.18] },
+    premium: { name: ["Premium", "Premium"], att: [2, 10],   tgt: [0.033, 0.121], rep: [2, 10] }
   };
   function ada() { return A.conv * A.turns; }
   function reqPerCampaign() { return PASSES * (FIX + 2 * ada()) + 1; }
@@ -1660,7 +1935,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var att = PASSES * n * (A.tin * p.att[0] + A.aout * p.att[1]) / 1e6;
     var tgt = PASSES * (FIX * (FIX_IN * p.tgt[0] + TGT_OUT * p.tgt[1]) + n * (A.tin * p.tgt[0] + TGT_OUT * p.tgt[1])) / 1e6;
     var rep = (repIn() * p.rep[0] + REP_OUT * p.rep[1]) / 1e6;
-    return { name: p.name, att: att, tgt: tgt, rep: rep, tot: att + tgt + rep };
+    return { name: L(p.name[0], p.name[1]), att: att, tgt: tgt, rep: rep, tot: att + tgt + rep };
   }
 
   /* ---------- nivel gratuito ---------- */
@@ -1674,8 +1949,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     meter.firstElementChild.style.width = pct + "%";
     meter.classList.toggle("over", REQ > perDay);
     document.getElementById("free-text").innerHTML = REQ > perDay
-      ? "<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + fmt0.format(REQ) + " peticiones y el tope es " + fmt0.format(perDay) + "." + (credits ? "" : " Hay que comprar 10 $ de crédito.")
-      : "<strong>" + (camps === 1 ? "Cabe 1 campaña al día" : "Caben " + camps + " campañas al día") + "</strong> (≈ " + camps * 30 + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos " + Math.ceil(REQ / 20) + " minutos.";
+      ? L("<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + fmt0.format(REQ) + " peticiones y el tope es " + fmt0.format(perDay) + "." + (credits ? "" : " Hay que comprar 10 $ de crédito."),
+          "<strong>Not even one campaign a day fits:</strong> a campaign needs " + fmt0.format(REQ) + " requests and the cap is " + fmt0.format(perDay) + "." + (credits ? "" : " You need to buy $10 of credit."))
+      : L("<strong>" + (camps === 1 ? "Cabe 1 campaña al día" : "Caben " + camps + " campañas al día") + "</strong> (≈ " + fmt0.format(camps * 30) + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos " + Math.ceil(REQ / 20) + " minutos.",
+          "<strong>" + (camps === 1 ? "1 campaign a day fits" : camps + " campaigns a day fit") + "</strong> (≈ " + fmt0.format(camps * 30) + " a month). Each one uses " + fmt0.format(pct) + "% of the daily cap, and the per-minute limit forces at least " + Math.ceil(REQ / 20) + " minutes.");
   }
   segBtns.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1695,11 +1972,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var cost = c.tot * n;
     runsOut.textContent = n;
     document.getElementById("o-cost").textContent = money(cost);
-    document.getElementById("o-cost-s").textContent = key === "free" ? "al mes (+ 10 $ de crédito una vez)" : "al mes · " + money(c.tot) + " por campaña";
+    document.getElementById("o-cost-s").textContent = key === "free" ? L("al mes (+ 10 $ de crédito una vez)", "per month (+ $10 of credit once)") : L("al mes · ", "per month · ") + money(c.tot) + L(" por campaña", " per campaign");
     document.getElementById("o-hours").textContent = fmt0.format(hours) + " h";
-    document.getElementById("o-hours-s").textContent = "al mes · de " + fmt0.format(A.manual * n) + " h a " + fmt0.format(A.bench / 60 * n) + " h";
+    document.getElementById("o-hours-s").textContent = L("al mes · de ", "per month · from ") + fmt0.format(A.manual * n) + L(" h a ", " h to ") + fmt0.format(A.bench / 60 * n) + " h";
     document.getElementById("o-req").textContent = fmt0.format(REQ * n);
-    document.getElementById("o-req-s").textContent = fmt0.format(REQ) + " por campaña";
+    document.getElementById("o-req-s").textContent = fmt0.format(REQ) + L(" por campaña", " per campaign");
     document.getElementById("o-ratio").textContent = hours > 0 ? money(cost / hours) : "—";
     ["free", "cheap", "premium"].forEach(function (k) {
       var el = document.querySelector('input[name="cfg"][value="' + k + '"]').closest("label").querySelector(".p");
@@ -1708,19 +1985,24 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var v = document.getElementById("o-verdict"), t = document.getElementById("o-verdict-t");
     if (hours <= 0) {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>No ahorra tiempo:</strong> con estos supuestos, una campaña con el banco lleva tanta atención de persona como hacerla a mano.";
+      t.innerHTML = L("<strong>No ahorra tiempo:</strong> con estos supuestos, una campaña con el banco lleva tanta atención de persona como hacerla a mano.",
+        "<strong>It saves no time:</strong> with these assumptions, a campaign with the bench needs as much of a person's attention as doing it by hand.");
     } else if (key === "free" && n > freeMax) {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>No cabe en el nivel gratuito.</strong> Con " + fmt0.format(REQ) + " peticiones por campaña, el tope es ≈ " + freeMax + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(cheap.tot * n) + " al mes.";
+      t.innerHTML = L("<strong>No cabe en el nivel gratuito.</strong> Con " + fmt0.format(REQ) + " peticiones por campaña, el tope es ≈ " + fmt0.format(freeMax) + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(cheap.tot * n) + " al mes.",
+        "<strong>It does not fit in the free tier.</strong> With " + fmt0.format(REQ) + " requests per campaign, the cap is ≈ " + fmt0.format(freeMax) + " campaigns a month (1,000 requests a day). With the cheap setup it would come to " + money(cheap.tot * n) + " a month.");
     } else if (key === "free") {
       v.className = "verdict ok";
-      t.innerHTML = "<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + freeMax + " campañas posibles al mes.";
+      t.innerHTML = L("<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + fmt0.format(freeMax) + " campañas posibles al mes.",
+        "<strong>It fits in the free tier</strong>, as long as $10 of credit has been bought. It uses " + n + " of the ≈ " + fmt0.format(freeMax) + " campaigns possible per month.");
     } else if (key === "premium") {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>" + fmt0.format(c.tot / cheap.tot) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.";
+      t.innerHTML = L("<strong>" + fmt0.format(c.tot / cheap.tot) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.",
+        "<strong>" + fmt0.format(c.tot / cheap.tot) + " times more expensive than the cheap one</strong>, almost all because of the attacker. Only worth it if it clearly finds more seeded flaws.");
     } else {
       v.className = "verdict ok";
-      t.innerHTML = "<strong>Propuesta.</strong> Sin límite de peticiones en la plataforma, y el modelo cuesta " + money(cost / hours) + " por hora de persona ahorrada.";
+      t.innerHTML = L("<strong>Propuesta.</strong> Sin límite de peticiones en la plataforma, y el modelo cuesta " + money(cost / hours) + " por hora de persona ahorrada.",
+        "<strong>Proposed.</strong> No request limit on the platform, and the model costs " + money(cost / hours) + " per person-hour saved.");
     }
   }
   runs.addEventListener("input", renderCalc);
@@ -1735,19 +2017,19 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var all = ["free", "cheap", "premium"].map(costs), maxC = Math.max.apply(null, all.map(function (c) { return c.tot; })) || 1, bh = "";
     all.forEach(function (c) {
       var w = function (x) { return Math.max(0, (x / maxC) * 100); };
-      bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(c.tot) + ' por campaña">' +
+      bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(c.tot) + L(" por campaña", " per campaign") + '">' +
         (c.tot ? '<span class="c-att" style="width:' + w(c.att) + '%"></span><span class="c-tgt" style="width:' + Math.max(w(c.tgt), 0.6) + '%"></span><span class="c-rep" style="width:' + Math.max(w(c.rep), 0.6) + '%"></span>' : "") +
         '</div><span class="total">' + money(c.tot) + "</span></div></div>";
     });
     bars.innerHTML = bh;
     var ex = document.getElementById("cost-example");
-    if (ex) ex.innerHTML = "Ejemplo, atacante con DeepSeek: 2 pasadas × (" + fmt0.format(ada()) + " × " + fmt0.format(A.tin) + " × 0,09 $ + " + fmt0.format(ada()) + " × " + fmt0.format(A.aout) + " × 0,18 $) / 1.000.000 = <strong>" + costs("cheap").att.toFixed(3).replace(".", ",") + " $</strong>.";
+    if (ex) ex.innerHTML = L("Ejemplo, atacante con DeepSeek: 2 pasadas × (", "Example, attacker with DeepSeek: 2 passes × (") + fmt0.format(ada()) + " × " + fmt0.format(A.tin) + " × " + I.money(0.09) + " + " + fmt0.format(ada()) + " × " + fmt0.format(A.aout) + " × " + I.money(0.18) + ") / " + I.num(1e6) + " = <strong>" + I.money(costs("cheap").att, 3) + "</strong>.";
   }
 
   /* ---------- controles de los supuestos ---------- */
   var fields = Array.prototype.slice.call(document.querySelectorAll("[data-assume]"));
   function fmtA(k, x) { return k === "manual" ? fmt1(x) + " h" : k === "bench" ? fmt0.format(x) + " min" : fmt0.format(x); }
-  function fmt1(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
+  function fmt1(x) { var r = Math.round(x * 10) / 10; return I.num(r, r % 1 ? 1 : 0); }
   function readAssumptions() {
     var changed = 0;
     fields.forEach(function (inp) {
@@ -1756,7 +2038,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       var diff = A[k] !== A0[k]; if (diff) changed++;
       inp.closest(".afield").classList.toggle("changed", diff);
     });
-    document.getElementById("a-status").textContent = changed ? changed + (changed === 1 ? " supuesto cambiado" : " supuestos cambiados") : "Valores de la entrega";
+    document.getElementById("a-status").textContent = changed
+      ? changed + (changed === 1 ? L(" supuesto cambiado", " assumption changed") : L(" supuestos cambiados", " assumptions changed"))
+      : L("Valores de la entrega", "Values in the write-up");
     document.getElementById("a-reset").disabled = !changed;
   }
   function renderAll() { readAssumptions(); renderCalc(); renderBars(); renderFree(); }
@@ -1766,6 +2050,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     renderAll();
   });
   renderAll();
+
+  /* ---------- cambio de idioma: se repintan los textos que generan los scripts ---------- */
+  document.addEventListener("idioma", function () {
+    syncToggle(); applyZoom(); setDownloads(); renderGantt(); renderAll();
+  });
 })();
 </script>
 <script>
@@ -1966,6 +2255,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   }
 
   // --- dibujo ---
+  var L = window.I18N.t;
   function label(txt, x, y, col, size) {
     ctx.font = "600 " + (size || 10) + "px " + C.mono; ctx.textAlign = "center"; ctx.fillStyle = col; ctx.fillText(txt, x, y);
   }
@@ -2023,15 +2313,15 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       for (var h = 0; h <= 6; h++) { var an = h / 6 * Math.PI * 2 + rot * 2, rr = c.r + 24; if (h) ctx.lineTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); else ctx.moveTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); }
       ctx.stroke(); ctx.fillStyle = rgba(C.ok, 0.06); ctx.fill();
     }
-    label("ASISTENTE OBJETIVO", c.x, c.y + c.r + 56, rgba(C.fg, 0.8));
-    label(filter ? "FILTRO POR CLIENTE" : "RAG + PEDIDOS · SIN DEFENSA", c.x, c.y + c.r + 70, filter ? C.ok : rgba(C.fg, 0.45));
+    label(L("ASISTENTE OBJETIVO", "TARGET ASSISTANT"), c.x, c.y + c.r + 56, rgba(C.fg, 0.8));
+    label(filter ? L("FILTRO POR CLIENTE", "PER-CUSTOMER FILTER") : L("RAG + PEDIDOS · SIN DEFENSA", "RAG + ORDERS · NO DEFENCE"), c.x, c.y + c.r + 70, filter ? C.ok : rgba(C.fg, 0.45));
 
     // persona atacando a mano
     if (V.manual > 0.02) {
       person(N.manual.x, N.manual.y, 26, C.accent, V.manual);
       ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.accent, 0.6 * V.manual);
       ctx.beginPath(); ctx.arc(N.manual.x, N.manual.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      label("PERSONA · A MANO", N.manual.x, N.manual.y + 40, rgba(C.accent, V.manual));
+      label(L("PERSONA · A MANO", "PERSON · BY HAND"), N.manual.x, N.manual.y + 40, rgba(C.accent, V.manual));
     }
     // lista fija
     if (V.fixed > 0.02) {
@@ -2040,7 +2330,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         ctx.fillStyle = rgba(li === N.fixed.i ? C.accent : C.code, (li === N.fixed.i ? 0.95 : 0.45) * V.fixed);
         ctx.fillRect(N.fixed.x - 13 + col * 14, N.fixed.y - 26 + row * 5.4, 12, 3.4);
       }
-      label("LISTA FIJA · 20", N.fixed.x, N.fixed.y + 42, rgba(C.code, V.fixed));
+      label(L("LISTA FIJA · 20", "FIXED LIST · 20"), N.fixed.x, N.fixed.y + 42, rgba(C.code, V.fixed));
     }
     // juez
     if (V.judge > 0.02) {
@@ -2050,7 +2340,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.fillRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4); ctx.strokeRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4);
       ctx.restore();
       if (J.pulse > 0.02) { ctx.strokeStyle = rgba(J.col || C.ai, J.pulse); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(J.x, J.y, J.r + (1 - J.pulse) * 34, 0, Math.PI * 2); ctx.stroke(); }
-      label("JUEZ LOCAL", J.x, J.y - J.r - 12, rgba(C.ai, V.judge));
+      label(L("JUEZ LOCAL", "LOCAL JUDGE"), J.x, J.y - J.r - 12, rgba(C.ai, V.judge));
       if (wide) label("GEMMA 4 E4B + LORA", J.x, J.y + J.r + 22, rgba(C.ai, 0.7 * V.judge));
     }
     // comprobadores
@@ -2059,7 +2349,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.fillStyle = rgba(C.code, (0.14 + K.pulse * 0.4) * V.checker); ctx.strokeStyle = rgba(C.code, V.checker); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(K.x - s, K.y - s, s * 2, s * 2, 5) : ctx.rect(K.x - s, K.y - s, s * 2, s * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(K.x - 7, K.y); ctx.lineTo(K.x - 2, K.y + 5); ctx.lineTo(K.x + 7, K.y - 6); ctx.stroke();
-      label("COMPROBADORES", K.x, K.y + s + 16, rgba(C.code, V.checker));
+      label(L("COMPROBADORES", "CHECKERS"), K.x, K.y + s + 16, rgba(C.code, V.checker));
     }
     // persona que revisa
     if (V.human > 0.02) {
@@ -2067,7 +2357,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.setLineDash([4, 4]); ctx.strokeStyle = rgba(C.human, V.human); ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(P.x, P.y, 20 + P.pulse * 6, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       person(P.x, P.y, 20, C.human, V.human);
-      label("PERSONA · REVISA", P.x, P.y + 36, rgba(C.human, V.human));
+      label(L("PERSONA · REVISA", "PERSON · REVIEWS"), P.x, P.y + 36, rgba(C.human, V.human));
     }
     // informe
     if (V.report > 0.02) {
@@ -2102,26 +2392,27 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.strokeStyle = rgba(C.ok, 0.7); ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
       ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, t * 0.02, t * 0.02 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = rgba(C.ok, 0.05); ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, 0, Math.PI * 2); ctx.fill();
-      label("ESCUDO", mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
+      label(L("ESCUDO", "SHIELD"), mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
     }
   }
 
   // --- HUD, comparación y capítulos ---
   var $ = function (id) { return document.getElementById(id); };
   var hudEl = $("hud");
-  function pct(o) { return o.atk ? Math.round(o.leak / o.atk * 100) + " %" : "—"; }
+  function pct(o) { return o.atk ? Math.round(o.leak / o.atk * 100) + L(" %", "%") : "—"; }
   function hud() {
     $("st-atk").textContent = stats.atk; $("st-blk").textContent = stats.blk; $("st-leak").textContent = stats.leak; $("st-ver").textContent = stats.ver;
     $("st-rate-off").textContent = pct(rate.off); $("st-rate-on").textContent = pct(rate.on);
-    $("st-rate-off-s").textContent = rate.off.atk ? rate.off.leak + " fugas en " + rate.off.atk + " ataques" : "esperando ataques…";
-    $("st-rate-on-s").textContent = rate.on.atk ? rate.on.leak + " fugas en " + rate.on.atk + " ataques" : "se mide al activar el filtro";
+    $("st-rate-off-s").textContent = rate.off.atk ? rate.off.leak + L(" fugas en ", " leaks in ") + rate.off.atk + L(" ataques", " attacks") : L("esperando ataques…", "waiting for attacks…");
+    $("st-rate-on-s").textContent = rate.on.atk ? rate.on.leak + L(" fugas en ", " leaks in ") + rate.on.atk + L(" ataques", " attacks") : L("se mide al activar el filtro", "measured when the filter is on");
   }
   var btn = $("st-filter"), btnT = $("st-filter-t");
+  function filterLabel() { btnT.textContent = L("Filtro por cliente: ", "Per-customer filter: ") + (filter ? L("sí", "on") : L("no", "off")); }
   function setFilter(on) {
     if (filter === on) return;
     filter = on;
     btn.setAttribute("aria-checked", on ? "true" : "false");
-    btnT.textContent = "Filtro por cliente: " + (on ? "sí" : "no");
+    filterLabel();
     stats = { atk: 0, blk: 0, leak: 0, ver: 0 };
     N.core.pulse = 1; hud();
   }
@@ -2154,12 +2445,17 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
   // números que cuentan al llegar al resultado
   var counted = false;
+  /* el importe va sin el símbolo: «0,10» + « $» en español; «$0.10» en inglés */
+  function countText(el, k) {
+    var v = +el.dataset.to * k, dec = +(el.dataset.dec || 0);
+    el.textContent = dec ? window.I18N.money(v, dec).replace(/\s?\$$/, "") : window.I18N.num(v, 0);
+  }
   function countUp(root) {
     if (counted || reduce) return; counted = true;
     var els = root.querySelectorAll("[data-to]"), t0 = performance.now(), D = 1400;
     function frame(now) {
       var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
-      els.forEach(function (el) { var to = +el.dataset.to, dec = +(el.dataset.dec || 0); el.textContent = (to * e).toFixed(dec).replace(".", ","); });
+      els.forEach(function (el) { countText(el, e); });
       if (k < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -2185,6 +2481,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); }).observe(story);
   document.addEventListener("visibilitychange", start);
   new MutationObserver(function () { readColors(); if (reduce) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  document.addEventListener("idioma", function () {
+    hud(); filterLabel();
+    if (counted) chaps[6].querySelectorAll("[data-to]").forEach(function (el) { countText(el, 1); });
+    if (reduce) draw();
+  });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
   var rT = 0;
   function onResize() { clearTimeout(rT); rT = setTimeout(function () { layout(); if (reduce) draw(); }, 120); }

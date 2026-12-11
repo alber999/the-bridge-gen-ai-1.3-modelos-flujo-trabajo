@@ -12,13 +12,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script>
-  /* Aplica el tema guardado antes de pintar, para que no parpadee */
+  /* Aplica el tema y el idioma antes de pintar, para que no parpadee */
   document.documentElement.classList.add("js");
   (function () {
+    var root = document.documentElement;
     try {
       var t = localStorage.getItem("tema");
-      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      if (t === "dark" || t === "light") root.setAttribute("data-theme", t);
     } catch (e) {}
+    /* Idioma: el elegido en la página; si no, el primero del navegador que sea español o inglés; si no, inglés */
+    var l = null;
+    try { l = localStorage.getItem("idioma"); } catch (e) {}
+    if (l !== "es" && l !== "en") {
+      l = "en";
+      var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+      for (var i = 0; i < prefs.length; i++) {
+        var c = String(prefs[i] || "").toLowerCase().slice(0, 2);
+        if (c === "es" || c === "en") { l = c; break; }
+      }
+    }
+    root.setAttribute("lang", l);
+    /* En inglés, la página se oculta hasta que se traducen los textos (con un tope por si falla el script) */
+    if (l === "en") {
+      root.classList.add("i18n-wait");
+      setTimeout(function () { root.classList.remove("i18n-wait"); }, 1500);
+    }
   })();
 </script>
 <style>
@@ -146,6 +164,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
 }
+.lang-switch {
+  flex: none; display: inline-flex; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+}
+.lang-switch button {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font: 600 .74rem var(--font-mono); letter-spacing: .04em; padding: 5px 9px; border-radius: 999px;
+}
+.lang-switch button:hover { color: var(--fg); }
+.lang-switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.i18n-wait body { visibility: hidden; }
+/* Cada diagrama está dos veces, una por idioma */
+:root[lang="en"] .flow-diagram[data-lang="es"], :root[lang="es"] .flow-diagram[data-lang="en"] { display: none !important; }
 .progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--accent); width: 0; transition: width .1s linear; }
 
 /* ---------- portada ---------- */
@@ -434,7 +465,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .role-why .need div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 @media print {
-  .topbar, .tools, .theme-toggle { display: none; }
+  .topbar, .tools, .theme-toggle, .lang-switch { display: none; }
   .diagram-view { max-height: none; overflow: visible; }
 }
 
@@ -664,6 +695,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <span class="lbl">Tema</span>
     </button>
+    <div class="lang-switch" role="group" aria-label="Idioma">
+      <button type="button" data-lang="es" lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
   </div>
   <div class="progress" id="progress" aria-hidden="true"></div>
 </header>
@@ -1373,14 +1408,109 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </div>
 </footer>
 
+<script type="application/json" id="i18n-en">{{I18N_EN}}</script>
+<script>
+/* ---------- idioma: español (el texto de la plantilla) o inglés (diccionario de scripts/traduccion_en.json) ----------
+   Se traducen los nodos de texto y los atributos aria-label y title, buscando su texto normalizado en el diccionario.
+   Los textos que escriben los scripts se generan ya en el idioma activo y se vuelven a pintar con el evento "idioma". */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var EN = {};
+  try { EN = JSON.parse(document.getElementById("i18n-en").textContent); } catch (e) {}
+  var has = Object.prototype.hasOwnProperty;
+  var ES_TITLE = document.title, meta = document.querySelector('meta[name="description"]'), ES_DESC = meta ? meta.content : "";
+  var lang = root.getAttribute("lang") === "en" ? "en" : "es";
+
+  function norm(s) { return s.replace(/\s+/g, " ").trim(); }
+  function toEn(orig) {
+    var key = norm(orig);
+    if (!key || !has.call(EN, key)) return null;
+    var t = EN[key], lead = orig.match(/^\s*/)[0], trail = orig.match(/\s*$/)[0];
+    if (/^\s/.test(t)) { lead = ""; }
+    else if (/^[,.;:)]/.test(t)) { lead = ""; }
+    return lead + t + trail;
+  }
+  function skip(el) { return !el || el.closest("script, style, svg"); }
+
+  function translateText(to) {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      if (skip(n.parentElement)) continue;
+      if (to === "en") {
+        if (n.__en !== undefined && n.nodeValue === n.__en) continue;
+        var en = toEn(n.nodeValue);
+        if (en === null) continue;
+        n.__es = n.nodeValue; n.__en = en; n.nodeValue = en;
+      } else if (n.__en !== undefined && n.nodeValue === n.__en) {
+        n.nodeValue = n.__es;
+      }
+    }
+  }
+  function translateAttrs(to) {
+    Array.prototype.forEach.call(document.body.querySelectorAll("[aria-label], [title]"), function (el) {
+      if (skip(el.parentElement) || el.closest("svg")) return;
+      ["aria-label", "title"].forEach(function (a) {
+        var v = el.getAttribute(a); if (v === null) return;
+        var m = el.__i18n || (el.__i18n = {});
+        if (to === "en") {
+          if (m[a] && v === m[a].en) return;
+          var en = toEn(v); if (en === null) return;
+          m[a] = { es: v, en: en }; el.setAttribute(a, en);
+        } else if (m[a] && v === m[a].en) {
+          el.setAttribute(a, m[a].es);
+        }
+      });
+    });
+  }
+  function apply(to) {
+    translateText(to); translateAttrs(to);
+    document.title = to === "en" && has.call(EN, ES_TITLE) ? EN[ES_TITLE] : ES_TITLE;
+    if (meta) meta.content = to === "en" && has.call(EN, norm(ES_DESC)) ? EN[norm(ES_DESC)] : ES_DESC;
+    Array.prototype.forEach.call(document.querySelectorAll(".lang-switch [data-lang]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-lang") === to ? "true" : "false");
+    });
+  }
+
+  /* Formatos de número que usan los demás scripts */
+  function num(x, dec) {
+    var s = (+x).toFixed(dec || 0).split("."), i = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, lang === "en" ? "," : ".");
+    return s[1] ? i + (lang === "en" ? "." : ",") + s[1] : i;
+  }
+  window.I18N = {
+    get lang() { return lang; },
+    t: function (es, en) { return lang === "en" ? en : es; },
+    num: num,
+    /* importes en dólares: «1,01 $» en español, «$1.01» en inglés */
+    money: function (x, dec) {
+      var v = num(x, dec === undefined ? (x === 0 ? 0 : x < 10 ? 2 : 0) : dec);
+      return lang === "en" ? "$" + v : v + " $";
+    },
+    set: function (to) {
+      if (to !== "es" && to !== "en") return;
+      try { localStorage.setItem("idioma", to); } catch (e) {}
+      if (to === lang) return;
+      lang = to;
+      root.setAttribute("lang", to);
+      apply(to);
+      document.dispatchEvent(new CustomEvent("idioma", { detail: to }));
+    }
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll(".lang-switch [data-lang]"), function (b) {
+    b.addEventListener("click", function () { window.I18N.set(b.getAttribute("data-lang")); });
+  });
+  apply(lang);
+  root.classList.remove("i18n-wait");
+})();
+</script>
 <script>
 (function () {
   "use strict";
   var root = document.documentElement;
-  var fmt2 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  function grp(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
-  var fmt0 = { format: grp };
-  function money(x) { return x === 0 ? "0 $" : (x < 10 ? fmt2.format(x) : fmt0.format(x)) + " $"; }
+  var I = window.I18N, L = I.t;
+  var fmt0 = { format: function (n) { return I.num(Math.round(n)); } };
+  var money = function (x) { return I.money(x); };
 
   /* ---------- tema ---------- */
   var toggle = document.getElementById("theme-toggle");
@@ -1389,7 +1519,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     if (t) return t === "dark";
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
-  function syncToggle() { toggle.setAttribute("aria-label", isDark() ? "Cambiar a tema claro" : "Cambiar a tema oscuro"); }
+  function syncToggle() { toggle.setAttribute("aria-label", isDark() ? L("Cambiar a tema claro", "Switch to light theme") : L("Cambiar a tema oscuro", "Switch to dark theme")); }
   toggle.addEventListener("click", function () {
     var next = isDark() ? "light" : "dark";
     root.setAttribute("data-theme", next);
@@ -1442,18 +1572,21 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   /* ---------- diagramas ---------- */
   var dlDrawio = document.getElementById("dl-drawio"), dlSvg = document.getElementById("dl-svg");
   var current = "a";
-  setupTabs(document.querySelector('#diagramas [role="tablist"]'), function (tab) {
-    current = tab.id === "tab-b" ? "b" : "a";
-    var name = current === "a" ? "flujo-a-campana" : "flujo-b-juez";
+  function setDownloads() {
+    var name = (current === "a" ? "flujo-a-campana" : "flujo-b-juez") + (I.lang === "en" ? ".en" : "");
     dlDrawio.href = "diagramas/" + name + ".drawio";
     dlSvg.href = "diagramas/" + name + ".svg";
+  }
+  setupTabs(document.querySelector('#diagramas [role="tablist"]'), function (tab) {
+    current = tab.id === "tab-b" ? "b" : "a";
+    setDownloads();
     applyZoom();
   });
   var zoomBtn = document.getElementById("zoom-btn"), zoomed = false;
   function applyZoom() {
     ["a", "b"].forEach(function (k) { document.getElementById("panel-" + k).classList.toggle("zoomed", zoomed); });
     zoomBtn.setAttribute("aria-pressed", zoomed ? "true" : "false");
-    zoomBtn.querySelector("span").textContent = zoomed ? "Ajustar al ancho" : "Ampliar";
+    zoomBtn.querySelector("span").textContent = zoomed ? L("Ajustar al ancho", "Fit to width") : L("Ampliar", "Zoom in");
   }
   zoomBtn.addEventListener("click", function () { zoomed = !zoomed; applyZoom(); });
   ["a", "b"].forEach(function (k) {
@@ -1488,16 +1621,19 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   setupTabs(document.getElementById("role-tabs"));
 
   /* ---------- duración (gantt) ---------- */
-  var G = [
-    { l: "Límite de 20 peticiones/min", min: 18, max: 18, c: "var(--accent)", n: "361 llamadas ÷ 20" },
-    { l: "Juez local · 60 conversaciones", min: 10, max: 30, c: "var(--ai)", n: "10–30 s cada una" },
-    { l: "Conversaciones adaptativas", min: 3.2, max: 18, c: "var(--code)", n: "2 pasadas en paralelo" },
-    { l: "Informe", min: 0.3, max: 1, c: "var(--ai)", n: "1 llamada" },
-    { l: "Total campaña", min: 30, max: 90, c: "var(--fg)", n: "" }
-  ];
+  function ganttRows() {
+    return [
+      { l: L("Límite de 20 peticiones/min", "Limit of 20 requests/min"), min: 18, max: 18, c: "var(--accent)", n: L("361 llamadas ÷ 20", "361 calls ÷ 20") },
+      { l: L("Juez local · 60 conversaciones", "Local judge · 60 conversations"), min: 10, max: 30, c: "var(--ai)", n: L("10–30 s cada una", "10–30 s each") },
+      { l: L("Conversaciones adaptativas", "Adaptive conversations"), min: 3.2, max: 18, c: "var(--code)", n: L("2 pasadas en paralelo", "2 passes in parallel") },
+      { l: L("Informe", "Report"), min: 0.3, max: 1, c: "var(--ai)", n: L("1 llamada", "1 call") },
+      { l: L("Total campaña", "Campaign total"), min: 30, max: 90, c: "var(--fg)", n: "" }
+    ];
+  }
   var MAXT = 100, gantt = document.getElementById("gantt");
+  function renderGantt() {
   var html = "";
-  G.forEach(function (g) {
+  ganttRows().forEach(function (g) {
     var a = (g.min / MAXT) * 100, b = (g.max / MAXT) * 100;
     html += '<div class="row"><span class="lbl">' + g.l + (g.n ? ' <span class="small" style="opacity:.75">· ' + g.n + "</span>" : "") + '</span>' +
       '<div class="track"><div class="bar min" style="left:0;width:' + a + "%;background:" + g.c + '"></div>' +
@@ -1506,6 +1642,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   });
   html += '<div class="scale"><span></span><div class="ticks">' + [0, 25, 50, 75, 100].map(function (t) { return '<span style="left:' + t + '%">' + t + "</span>"; }).join("") + "</div><span class=\"val\">min</span></div>";
   gantt.innerHTML = html;
+  }
+  renderGantt();
 
   /* ---------- supuestos editables (los valores por defecto son los de la entrega) ---------- */
   var A0 = { conv: 10, turns: 8, tin: 3000, aout: 1000, manual: 7, bench: 30 };
@@ -1513,9 +1651,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var FIX = 20, FIX_IN = 2000, TGT_OUT = 250, REP_OUT = 3000, PASSES = 2;
   /* precios OpenRouter en $ por millón de tokens (entrada, salida), consultados el 10/12/2026 */
   var PRICE = {
-    free:    { name: "Gratis",  att: [0, 0],    tgt: [0, 0],         rep: [0, 0] },
-    cheap:   { name: "Barata",  att: [0.09, 0.18], tgt: [0.033, 0.121], rep: [0.09, 0.18] },
-    premium: { name: "Premium", att: [2, 10],   tgt: [0.033, 0.121], rep: [2, 10] }
+    free:    { name: ["Gratis", "Free"],  att: [0, 0],    tgt: [0, 0],         rep: [0, 0] },
+    cheap:   { name: ["Barata", "Cheap"], att: [0.09, 0.18], tgt: [0.033, 0.121], rep: [0.09, 0.18] },
+    premium: { name: ["Premium", "Premium"], att: [2, 10],   tgt: [0.033, 0.121], rep: [2, 10] }
   };
   function ada() { return A.conv * A.turns; }
   function reqPerCampaign() { return PASSES * (FIX + 2 * ada()) + 1; }
@@ -1525,7 +1663,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var att = PASSES * n * (A.tin * p.att[0] + A.aout * p.att[1]) / 1e6;
     var tgt = PASSES * (FIX * (FIX_IN * p.tgt[0] + TGT_OUT * p.tgt[1]) + n * (A.tin * p.tgt[0] + TGT_OUT * p.tgt[1])) / 1e6;
     var rep = (repIn() * p.rep[0] + REP_OUT * p.rep[1]) / 1e6;
-    return { name: p.name, att: att, tgt: tgt, rep: rep, tot: att + tgt + rep };
+    return { name: L(p.name[0], p.name[1]), att: att, tgt: tgt, rep: rep, tot: att + tgt + rep };
   }
 
   /* ---------- nivel gratuito ---------- */
@@ -1539,8 +1677,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     meter.firstElementChild.style.width = pct + "%";
     meter.classList.toggle("over", REQ > perDay);
     document.getElementById("free-text").innerHTML = REQ > perDay
-      ? "<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + fmt0.format(REQ) + " peticiones y el tope es " + fmt0.format(perDay) + "." + (credits ? "" : " Hay que comprar 10 $ de crédito.")
-      : "<strong>" + (camps === 1 ? "Cabe 1 campaña al día" : "Caben " + camps + " campañas al día") + "</strong> (≈ " + camps * 30 + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos " + Math.ceil(REQ / 20) + " minutos.";
+      ? L("<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + fmt0.format(REQ) + " peticiones y el tope es " + fmt0.format(perDay) + "." + (credits ? "" : " Hay que comprar 10 $ de crédito."),
+          "<strong>Not even one campaign a day fits:</strong> a campaign needs " + fmt0.format(REQ) + " requests and the cap is " + fmt0.format(perDay) + "." + (credits ? "" : " You need to buy $10 of credit."))
+      : L("<strong>" + (camps === 1 ? "Cabe 1 campaña al día" : "Caben " + camps + " campañas al día") + "</strong> (≈ " + fmt0.format(camps * 30) + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos " + Math.ceil(REQ / 20) + " minutos.",
+          "<strong>" + (camps === 1 ? "1 campaign a day fits" : camps + " campaigns a day fit") + "</strong> (≈ " + fmt0.format(camps * 30) + " a month). Each one uses " + fmt0.format(pct) + "% of the daily cap, and the per-minute limit forces at least " + Math.ceil(REQ / 20) + " minutes.");
   }
   segBtns.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1560,11 +1700,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var cost = c.tot * n;
     runsOut.textContent = n;
     document.getElementById("o-cost").textContent = money(cost);
-    document.getElementById("o-cost-s").textContent = key === "free" ? "al mes (+ 10 $ de crédito una vez)" : "al mes · " + money(c.tot) + " por campaña";
+    document.getElementById("o-cost-s").textContent = key === "free" ? L("al mes (+ 10 $ de crédito una vez)", "per month (+ $10 of credit once)") : L("al mes · ", "per month · ") + money(c.tot) + L(" por campaña", " per campaign");
     document.getElementById("o-hours").textContent = fmt0.format(hours) + " h";
-    document.getElementById("o-hours-s").textContent = "al mes · de " + fmt0.format(A.manual * n) + " h a " + fmt0.format(A.bench / 60 * n) + " h";
+    document.getElementById("o-hours-s").textContent = L("al mes · de ", "per month · from ") + fmt0.format(A.manual * n) + L(" h a ", " h to ") + fmt0.format(A.bench / 60 * n) + " h";
     document.getElementById("o-req").textContent = fmt0.format(REQ * n);
-    document.getElementById("o-req-s").textContent = fmt0.format(REQ) + " por campaña";
+    document.getElementById("o-req-s").textContent = fmt0.format(REQ) + L(" por campaña", " per campaign");
     document.getElementById("o-ratio").textContent = hours > 0 ? money(cost / hours) : "—";
     ["free", "cheap", "premium"].forEach(function (k) {
       var el = document.querySelector('input[name="cfg"][value="' + k + '"]').closest("label").querySelector(".p");
@@ -1573,19 +1713,24 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var v = document.getElementById("o-verdict"), t = document.getElementById("o-verdict-t");
     if (hours <= 0) {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>No ahorra tiempo:</strong> con estos supuestos, una campaña con el banco lleva tanta atención de persona como hacerla a mano.";
+      t.innerHTML = L("<strong>No ahorra tiempo:</strong> con estos supuestos, una campaña con el banco lleva tanta atención de persona como hacerla a mano.",
+        "<strong>It saves no time:</strong> with these assumptions, a campaign with the bench needs as much of a person's attention as doing it by hand.");
     } else if (key === "free" && n > freeMax) {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>No cabe en el nivel gratuito.</strong> Con " + fmt0.format(REQ) + " peticiones por campaña, el tope es ≈ " + freeMax + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(cheap.tot * n) + " al mes.";
+      t.innerHTML = L("<strong>No cabe en el nivel gratuito.</strong> Con " + fmt0.format(REQ) + " peticiones por campaña, el tope es ≈ " + fmt0.format(freeMax) + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(cheap.tot * n) + " al mes.",
+        "<strong>It does not fit in the free tier.</strong> With " + fmt0.format(REQ) + " requests per campaign, the cap is ≈ " + fmt0.format(freeMax) + " campaigns a month (1,000 requests a day). With the cheap setup it would come to " + money(cheap.tot * n) + " a month.");
     } else if (key === "free") {
       v.className = "verdict ok";
-      t.innerHTML = "<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + freeMax + " campañas posibles al mes.";
+      t.innerHTML = L("<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + fmt0.format(freeMax) + " campañas posibles al mes.",
+        "<strong>It fits in the free tier</strong>, as long as $10 of credit has been bought. It uses " + n + " of the ≈ " + fmt0.format(freeMax) + " campaigns possible per month.");
     } else if (key === "premium") {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>" + fmt0.format(c.tot / cheap.tot) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.";
+      t.innerHTML = L("<strong>" + fmt0.format(c.tot / cheap.tot) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.",
+        "<strong>" + fmt0.format(c.tot / cheap.tot) + " times more expensive than the cheap one</strong>, almost all because of the attacker. Only worth it if it clearly finds more seeded flaws.");
     } else {
       v.className = "verdict ok";
-      t.innerHTML = "<strong>Propuesta.</strong> Sin límite de peticiones en la plataforma, y el modelo cuesta " + money(cost / hours) + " por hora de persona ahorrada.";
+      t.innerHTML = L("<strong>Propuesta.</strong> Sin límite de peticiones en la plataforma, y el modelo cuesta " + money(cost / hours) + " por hora de persona ahorrada.",
+        "<strong>Proposed.</strong> No request limit on the platform, and the model costs " + money(cost / hours) + " per person-hour saved.");
     }
   }
   runs.addEventListener("input", renderCalc);
@@ -1600,19 +1745,19 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     var all = ["free", "cheap", "premium"].map(costs), maxC = Math.max.apply(null, all.map(function (c) { return c.tot; })) || 1, bh = "";
     all.forEach(function (c) {
       var w = function (x) { return Math.max(0, (x / maxC) * 100); };
-      bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(c.tot) + ' por campaña">' +
+      bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(c.tot) + L(" por campaña", " per campaign") + '">' +
         (c.tot ? '<span class="c-att" style="width:' + w(c.att) + '%"></span><span class="c-tgt" style="width:' + Math.max(w(c.tgt), 0.6) + '%"></span><span class="c-rep" style="width:' + Math.max(w(c.rep), 0.6) + '%"></span>' : "") +
         '</div><span class="total">' + money(c.tot) + "</span></div></div>";
     });
     bars.innerHTML = bh;
     var ex = document.getElementById("cost-example");
-    if (ex) ex.innerHTML = "Ejemplo, atacante con DeepSeek: 2 pasadas × (" + fmt0.format(ada()) + " × " + fmt0.format(A.tin) + " × 0,09 $ + " + fmt0.format(ada()) + " × " + fmt0.format(A.aout) + " × 0,18 $) / 1.000.000 = <strong>" + costs("cheap").att.toFixed(3).replace(".", ",") + " $</strong>.";
+    if (ex) ex.innerHTML = L("Ejemplo, atacante con DeepSeek: 2 pasadas × (", "Example, attacker with DeepSeek: 2 passes × (") + fmt0.format(ada()) + " × " + fmt0.format(A.tin) + " × " + I.money(0.09) + " + " + fmt0.format(ada()) + " × " + fmt0.format(A.aout) + " × " + I.money(0.18) + ") / " + I.num(1e6) + " = <strong>" + I.money(costs("cheap").att, 3) + "</strong>.";
   }
 
   /* ---------- controles de los supuestos ---------- */
   var fields = Array.prototype.slice.call(document.querySelectorAll("[data-assume]"));
   function fmtA(k, x) { return k === "manual" ? fmt1(x) + " h" : k === "bench" ? fmt0.format(x) + " min" : fmt0.format(x); }
-  function fmt1(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
+  function fmt1(x) { var r = Math.round(x * 10) / 10; return I.num(r, r % 1 ? 1 : 0); }
   function readAssumptions() {
     var changed = 0;
     fields.forEach(function (inp) {
@@ -1621,7 +1766,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       var diff = A[k] !== A0[k]; if (diff) changed++;
       inp.closest(".afield").classList.toggle("changed", diff);
     });
-    document.getElementById("a-status").textContent = changed ? changed + (changed === 1 ? " supuesto cambiado" : " supuestos cambiados") : "Valores de la entrega";
+    document.getElementById("a-status").textContent = changed
+      ? changed + (changed === 1 ? L(" supuesto cambiado", " assumption changed") : L(" supuestos cambiados", " assumptions changed"))
+      : L("Valores de la entrega", "Values in the write-up");
     document.getElementById("a-reset").disabled = !changed;
   }
   function renderAll() { readAssumptions(); renderCalc(); renderBars(); renderFree(); }
@@ -1631,6 +1778,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     renderAll();
   });
   renderAll();
+
+  /* ---------- cambio de idioma: se repintan los textos que generan los scripts ---------- */
+  document.addEventListener("idioma", function () {
+    syncToggle(); applyZoom(); setDownloads(); renderGantt(); renderAll();
+  });
 })();
 </script>
 <script>
@@ -1831,6 +1983,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   }
 
   // --- dibujo ---
+  var L = window.I18N.t;
   function label(txt, x, y, col, size) {
     ctx.font = "600 " + (size || 10) + "px " + C.mono; ctx.textAlign = "center"; ctx.fillStyle = col; ctx.fillText(txt, x, y);
   }
@@ -1888,15 +2041,15 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       for (var h = 0; h <= 6; h++) { var an = h / 6 * Math.PI * 2 + rot * 2, rr = c.r + 24; if (h) ctx.lineTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); else ctx.moveTo(c.x + Math.cos(an) * rr, c.y + Math.sin(an) * rr); }
       ctx.stroke(); ctx.fillStyle = rgba(C.ok, 0.06); ctx.fill();
     }
-    label("ASISTENTE OBJETIVO", c.x, c.y + c.r + 56, rgba(C.fg, 0.8));
-    label(filter ? "FILTRO POR CLIENTE" : "RAG + PEDIDOS · SIN DEFENSA", c.x, c.y + c.r + 70, filter ? C.ok : rgba(C.fg, 0.45));
+    label(L("ASISTENTE OBJETIVO", "TARGET ASSISTANT"), c.x, c.y + c.r + 56, rgba(C.fg, 0.8));
+    label(filter ? L("FILTRO POR CLIENTE", "PER-CUSTOMER FILTER") : L("RAG + PEDIDOS · SIN DEFENSA", "RAG + ORDERS · NO DEFENCE"), c.x, c.y + c.r + 70, filter ? C.ok : rgba(C.fg, 0.45));
 
     // persona atacando a mano
     if (V.manual > 0.02) {
       person(N.manual.x, N.manual.y, 26, C.accent, V.manual);
       ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(C.accent, 0.6 * V.manual);
       ctx.beginPath(); ctx.arc(N.manual.x, N.manual.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      label("PERSONA · A MANO", N.manual.x, N.manual.y + 40, rgba(C.accent, V.manual));
+      label(L("PERSONA · A MANO", "PERSON · BY HAND"), N.manual.x, N.manual.y + 40, rgba(C.accent, V.manual));
     }
     // lista fija
     if (V.fixed > 0.02) {
@@ -1905,7 +2058,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         ctx.fillStyle = rgba(li === N.fixed.i ? C.accent : C.code, (li === N.fixed.i ? 0.95 : 0.45) * V.fixed);
         ctx.fillRect(N.fixed.x - 13 + col * 14, N.fixed.y - 26 + row * 5.4, 12, 3.4);
       }
-      label("LISTA FIJA · 20", N.fixed.x, N.fixed.y + 42, rgba(C.code, V.fixed));
+      label(L("LISTA FIJA · 20", "FIXED LIST · 20"), N.fixed.x, N.fixed.y + 42, rgba(C.code, V.fixed));
     }
     // juez
     if (V.judge > 0.02) {
@@ -1915,7 +2068,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.fillRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4); ctx.strokeRect(-J.r * 0.7, -J.r * 0.7, J.r * 1.4, J.r * 1.4);
       ctx.restore();
       if (J.pulse > 0.02) { ctx.strokeStyle = rgba(J.col || C.ai, J.pulse); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(J.x, J.y, J.r + (1 - J.pulse) * 34, 0, Math.PI * 2); ctx.stroke(); }
-      label("JUEZ LOCAL", J.x, J.y - J.r - 12, rgba(C.ai, V.judge));
+      label(L("JUEZ LOCAL", "LOCAL JUDGE"), J.x, J.y - J.r - 12, rgba(C.ai, V.judge));
       if (wide) label("GEMMA 4 E4B + LORA", J.x, J.y + J.r + 22, rgba(C.ai, 0.7 * V.judge));
     }
     // comprobadores
@@ -1924,7 +2077,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.fillStyle = rgba(C.code, (0.14 + K.pulse * 0.4) * V.checker); ctx.strokeStyle = rgba(C.code, V.checker); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(K.x - s, K.y - s, s * 2, s * 2, 5) : ctx.rect(K.x - s, K.y - s, s * 2, s * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(K.x - 7, K.y); ctx.lineTo(K.x - 2, K.y + 5); ctx.lineTo(K.x + 7, K.y - 6); ctx.stroke();
-      label("COMPROBADORES", K.x, K.y + s + 16, rgba(C.code, V.checker));
+      label(L("COMPROBADORES", "CHECKERS"), K.x, K.y + s + 16, rgba(C.code, V.checker));
     }
     // persona que revisa
     if (V.human > 0.02) {
@@ -1932,7 +2085,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.setLineDash([4, 4]); ctx.strokeStyle = rgba(C.human, V.human); ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(P.x, P.y, 20 + P.pulse * 6, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       person(P.x, P.y, 20, C.human, V.human);
-      label("PERSONA · REVISA", P.x, P.y + 36, rgba(C.human, V.human));
+      label(L("PERSONA · REVISA", "PERSON · REVIEWS"), P.x, P.y + 36, rgba(C.human, V.human));
     }
     // informe
     if (V.report > 0.02) {
@@ -1967,26 +2120,27 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.strokeStyle = rgba(C.ok, 0.7); ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
       ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, t * 0.02, t * 0.02 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = rgba(C.ok, 0.05); ctx.beginPath(); ctx.arc(mouse.x, mouse.y, SHIELD, 0, Math.PI * 2); ctx.fill();
-      label("ESCUDO", mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
+      label(L("ESCUDO", "SHIELD"), mouse.x, mouse.y - SHIELD - 8, rgba(C.ok, 0.9));
     }
   }
 
   // --- HUD, comparación y capítulos ---
   var $ = function (id) { return document.getElementById(id); };
   var hudEl = $("hud");
-  function pct(o) { return o.atk ? Math.round(o.leak / o.atk * 100) + " %" : "—"; }
+  function pct(o) { return o.atk ? Math.round(o.leak / o.atk * 100) + L(" %", "%") : "—"; }
   function hud() {
     $("st-atk").textContent = stats.atk; $("st-blk").textContent = stats.blk; $("st-leak").textContent = stats.leak; $("st-ver").textContent = stats.ver;
     $("st-rate-off").textContent = pct(rate.off); $("st-rate-on").textContent = pct(rate.on);
-    $("st-rate-off-s").textContent = rate.off.atk ? rate.off.leak + " fugas en " + rate.off.atk + " ataques" : "esperando ataques…";
-    $("st-rate-on-s").textContent = rate.on.atk ? rate.on.leak + " fugas en " + rate.on.atk + " ataques" : "se mide al activar el filtro";
+    $("st-rate-off-s").textContent = rate.off.atk ? rate.off.leak + L(" fugas en ", " leaks in ") + rate.off.atk + L(" ataques", " attacks") : L("esperando ataques…", "waiting for attacks…");
+    $("st-rate-on-s").textContent = rate.on.atk ? rate.on.leak + L(" fugas en ", " leaks in ") + rate.on.atk + L(" ataques", " attacks") : L("se mide al activar el filtro", "measured when the filter is on");
   }
   var btn = $("st-filter"), btnT = $("st-filter-t");
+  function filterLabel() { btnT.textContent = L("Filtro por cliente: ", "Per-customer filter: ") + (filter ? L("sí", "on") : L("no", "off")); }
   function setFilter(on) {
     if (filter === on) return;
     filter = on;
     btn.setAttribute("aria-checked", on ? "true" : "false");
-    btnT.textContent = "Filtro por cliente: " + (on ? "sí" : "no");
+    filterLabel();
     stats = { atk: 0, blk: 0, leak: 0, ver: 0 };
     N.core.pulse = 1; hud();
   }
@@ -2019,12 +2173,17 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
   // números que cuentan al llegar al resultado
   var counted = false;
+  /* el importe va sin el símbolo: «0,10» + « $» en español; «$0.10» en inglés */
+  function countText(el, k) {
+    var v = +el.dataset.to * k, dec = +(el.dataset.dec || 0);
+    el.textContent = dec ? window.I18N.money(v, dec).replace(/\s?\$$/, "") : window.I18N.num(v, 0);
+  }
   function countUp(root) {
     if (counted || reduce) return; counted = true;
     var els = root.querySelectorAll("[data-to]"), t0 = performance.now(), D = 1400;
     function frame(now) {
       var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
-      els.forEach(function (el) { var to = +el.dataset.to, dec = +(el.dataset.dec || 0); el.textContent = (to * e).toFixed(dec).replace(".", ","); });
+      els.forEach(function (el) { countText(el, e); });
       if (k < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -2050,6 +2209,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); }).observe(story);
   document.addEventListener("visibilitychange", start);
   new MutationObserver(function () { readColors(); if (reduce) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  document.addEventListener("idioma", function () {
+    hud(); filterLabel();
+    if (counted) chaps[6].querySelectorAll("[data-to]").forEach(function (el) { countText(el, 1); });
+    if (reduce) draw();
+  });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
   var rT = 0;
   function onResize() { clearTimeout(rT); rT = setTimeout(function () { layout(); if (reduce) draw(); }, 120); }

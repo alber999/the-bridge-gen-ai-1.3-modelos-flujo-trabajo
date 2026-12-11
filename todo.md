@@ -43,15 +43,16 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 - [x] Poner en el README una captura o un GIF de la página.
 - [x] Hacer push (`git push -u origin main`) y activar GitHub Pages: Settings → Pages → `main` / `(root)`. Publicado en https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html
 
-## 7. Soporte multiidioma en `entrega.html` · idea
+## 7. Soporte multiidioma en `entrega.html`
 
-- [ ] Añadir un selector de idioma en la cabecera: español o inglés.
-- [ ] Al cargar la página, usar el idioma preferido del navegador (`navigator.languages`). Si no coincide con ninguno de los dos, usar inglés por defecto.
-- Notas para cuando se haga:
-  - Recordar la elección del usuario, igual que el tema (`localStorage`), para que prevalezca sobre el idioma del navegador.
-  - Cambiar también el atributo `lang` del `<html>`.
-  - Además de los textos de la página, hay textos dentro de los diagramas (`scripts/diagramas.py`), en las etiquetas del canvas de la historia y en los mensajes de la calculadora.
-  - Decidir si `entrega.md` y el README también tendrán versión en inglés.
+- [x] Añadir un selector de idioma en la cabecera: español o inglés.
+- [x] Al cargar la página, usar el idioma preferido del navegador (`navigator.languages`). Si no coincide con ninguno de los dos, usar inglés por defecto.
+- [ ] Decidir si `entrega.md` y el README también tendrán versión en inglés.
+- Cómo quedó:
+  - La elección se guarda en `localStorage` (`idioma`), igual que el tema, y prevalece sobre el idioma del navegador. Cambia también el atributo `lang` del `<html>`.
+  - El texto de la plantilla sigue en español; la traducción está en `scripts/traduccion_en.json` y se incrusta en la página al generarla.
+  - Los diagramas se generan en los dos idiomas (`diagramas/*.en.svg` y `*.en.drawio`), y las descargas siguen el idioma activo.
+  - Las etiquetas del canvas, la calculadora, el Gantt y los números (`3.610` / `3,610`, `1,01 $` / `$1.01`) cambian con el idioma.
 
 ## Descartado
 
