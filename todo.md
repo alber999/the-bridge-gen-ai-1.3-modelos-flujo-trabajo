@@ -33,7 +33,7 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 
 ## 5. Supuestos editables en la calculadora de costes
 
-- [ ] Añadir controles para tokens por llamada, turnos y conversaciones adaptativas, con el valor actual marcado como «supuesto».
+- [x] Añadir controles para tokens por llamada, turnos y conversaciones adaptativas, con el valor actual marcado como «supuesto».
 - Motivo: así se ve qué cifras mueven de verdad el coste.
 
 ## 6. Pequeños cierres

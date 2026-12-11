@@ -579,6 +579,23 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .brand-mark { background: transparent !important; }
 .brand-mark svg { width: 26px; height: 26px; display: block; }
 
+.assume { margin-top: 14px; }
+.assume-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: flex-start; margin-bottom: 16px; }
+.assume-head > div:first-child { max-width: 46rem; }
+.assume-head p { margin: 0; }
+.assume-ctl { display: flex; align-items: center; gap: 10px; }
+.assume-ctl .btn:disabled { opacity: .45; cursor: default; }
+.assume-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; }
+.afield { display: grid; gap: 6px; min-width: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); transition: border-color .2s, background .2s; }
+.afield label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 600; font-size: .86rem; }
+.afield output { font: 600 .95rem var(--font-mono); color: var(--fg); white-space: nowrap; }
+.afield .def { font-size: .76rem; color: var(--muted); }
+.afield.changed { border-color: var(--accent); background: var(--accent-soft); }
+.afield.changed output { color: var(--accent); }
+.afield.changed .def::before { content: "● "; color: var(--accent); }
+@media (max-width: 980px) { .assume-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .assume-grid { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- re-diseño de secciones y animaciones al hacer scroll ---------- */
 .sec-head { border-top: 0; padding-top: 0; position: relative; }
 .sec-head::before { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 2px; background: linear-gradient(90deg, var(--fg), transparent); transform-origin: left; transition: transform 1s cubic-bezier(.2, .7, .2, 1); }
@@ -1297,10 +1314,31 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div class="out-grid">
           <div class="out"><div class="k">Coste del modelo</div><div class="v" id="o-cost">1,01 $</div><div class="s" id="o-cost-s">al mes</div></div>
           <div class="out"><div class="k">Horas ahorradas</div><div class="v" id="o-hours">65 h</div><div class="s" id="o-hours-s">al mes</div></div>
-          <div class="out"><div class="k">Llamadas a la API</div><div class="v" id="o-req">3.610</div><div class="s">361 por campaña</div></div>
+          <div class="out"><div class="k">Llamadas a la API</div><div class="v" id="o-req">3.610</div><div class="s" id="o-req-s">361 por campaña</div></div>
           <div class="out"><div class="k">Coste por hora ahorrada</div><div class="v" id="o-ratio">0,02 $</div><div class="s">del modelo</div></div>
         </div>
         <div class="verdict ok" id="o-verdict"><span class="dot"></span><span id="o-verdict-t"></span></div>
+      </div>
+    </div>
+
+    <div class="assume card">
+      <div class="assume-head">
+        <div>
+          <h4>Supuestos del cálculo</h4>
+          <p class="small muted">Ninguno sale de la definición del MVP: se medirán en E0 y E4. Muévelos para ver qué cifras pesan de verdad. El coste, las llamadas, el tope gratuito y las horas se recalculan.</p>
+        </div>
+        <div class="assume-ctl">
+          <span class="small muted" id="a-status" aria-live="polite">Valores de la entrega</span>
+          <button class="btn" type="button" id="a-reset" disabled>Restablecer</button>
+        </div>
+      </div>
+      <div class="assume-grid">
+        <div class="afield"><label for="a-conv">Conversaciones adaptativas por pasada <output id="a-conv-out" for="a-conv">10</output></label><input type="range" id="a-conv" data-assume="conv" min="1" max="30" step="1" value="10"><span class="def">Supuesto: 10 · se ajusta en E4 (M15)</span></div>
+        <div class="afield"><label for="a-turns">Turnos por conversación <output id="a-turns-out" for="a-turns">8</output></label><input type="range" id="a-turns" data-assume="turns" min="1" max="20" step="1" value="8"><span class="def">Supuesto: 8 · límite de turnos del plan</span></div>
+        <div class="afield"><label for="a-tin">Tokens de entrada por llamada <output id="a-tin-out" for="a-tin">3.000</output></label><input type="range" id="a-tin" data-assume="tin" min="500" max="12000" step="250" value="3000"><span class="def">Supuesto: 3.000 · historial + estrategia o RAG</span></div>
+        <div class="afield"><label for="a-aout">Tokens de salida del atacante <output id="a-aout-out" for="a-aout">1.000</output></label><input type="range" id="a-aout" data-assume="aout" min="100" max="5000" step="100" value="1000"><span class="def">Supuesto: 1.000 · incluye el razonamiento</span></div>
+        <div class="afield"><label for="a-manual">Horas por campaña a mano <output id="a-manual-out" for="a-manual">7 h</output></label><input type="range" id="a-manual" data-assume="manual" min="1" max="16" step="0.5" value="7"><span class="def">Supuesto: 7 h · una jornada</span></div>
+        <div class="afield"><label for="a-bench">Atención de persona con el banco <output id="a-bench-out" for="a-bench">30 min</output></label><input type="range" id="a-bench" data-assume="bench" min="5" max="180" step="5" value="30"><span class="def">Supuesto: 30 min · plan, dudas e informe</span></div>
       </div>
     </div>
 
@@ -1308,10 +1346,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="card">
       <div class="bars" id="bars"></div>
       <div class="key-row"><span><i class="c-att"></i>Atacante</span><span><i class="c-tgt"></i>Objetivo</span><span><i class="c-rep"></i>Informe</span><span>El juez es local: 0 $</span></div>
-      <p class="small muted" style="margin:12px 0 0">Ejemplo, atacante con DeepSeek: 2 pasadas × (80 × 3.000 × 0,09 $ + 80 × 1.000 × 0,18 $) / 1.000.000 = <strong>0,072 $</strong>. OpenRouter cobra además un 5,5 % al comprar créditos (<a href="https://openrouter.ai/pricing" target="_blank" rel="noopener">fuente</a>), no por petición.</p>
+      <p class="small muted" style="margin:12px 0 0"><span id="cost-example">Ejemplo, atacante con DeepSeek: 2 pasadas × (80 × 3.000 × 0,09 $ + 80 × 1.000 × 0,18 $) / 1.000.000 = <strong>0,072 $</strong>.</span> OpenRouter cobra además un 5,5 % al comprar créditos (<a href="https://openrouter.ai/pricing" target="_blank" rel="noopener">fuente</a>), no por petición.</p>
     </div>
 
-    <details class="acc" style="margin-top:12px"><summary><span class="sev log"></span><span>Tokens por llamada (supuestos, se miden en E0)</span></summary><div class="body">
+    <details class="acc" style="margin-top:12px"><summary><span class="sev log"></span><span>Tokens por llamada en la entrega (supuestos, se miden en E0)</span></summary><div class="body">
       <div class="table-wrap"><table>
         <thead><tr><th>Llamada</th><th class="num">Nº por pasada</th><th class="num">Entrada</th><th class="num">Salida</th></tr></thead>
         <tbody>
@@ -1604,19 +1642,40 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   html += '<div class="scale"><span></span><div class="ticks">' + [0, 25, 50, 75, 100].map(function (t) { return '<span style="left:' + t + '%">' + t + "</span>"; }).join("") + "</div><span class=\"val\">min</span></div>";
   gantt.innerHTML = html;
 
+  /* ---------- supuestos editables (los valores por defecto son los de la entrega) ---------- */
+  var A0 = { conv: 10, turns: 8, tin: 3000, aout: 1000, manual: 7, bench: 30 };
+  var A = {};
+  var FIX = 20, FIX_IN = 2000, TGT_OUT = 250, REP_OUT = 3000, PASSES = 2;
+  /* precios OpenRouter en $ por millón de tokens (entrada, salida), consultados el 10/12/2026 */
+  var PRICE = {
+    free:    { name: "Gratis",  att: [0, 0],    tgt: [0, 0],         rep: [0, 0] },
+    cheap:   { name: "Barata",  att: [0.09, 0.18], tgt: [0.033, 0.121], rep: [0.09, 0.18] },
+    premium: { name: "Premium", att: [2, 10],   tgt: [0.033, 0.121], rep: [2, 10] }
+  };
+  function ada() { return A.conv * A.turns; }
+  function reqPerCampaign() { return PASSES * (FIX + 2 * ada()) + 1; }
+  function repIn() { return 40000 * (FIX + A.conv) / (FIX + A0.conv); }
+  function costs(key) {
+    var p = PRICE[key], n = ada();
+    var att = PASSES * n * (A.tin * p.att[0] + A.aout * p.att[1]) / 1e6;
+    var tgt = PASSES * (FIX * (FIX_IN * p.tgt[0] + TGT_OUT * p.tgt[1]) + n * (A.tin * p.tgt[0] + TGT_OUT * p.tgt[1])) / 1e6;
+    var rep = (repIn() * p.rep[0] + REP_OUT * p.rep[1]) / 1e6;
+    return { name: p.name, att: att, tgt: tgt, rep: rep, tot: att + tgt + rep };
+  }
+
   /* ---------- nivel gratuito ---------- */
-  var REQ = 361, credits = 1;
+  var credits = 1;
   var segBtns = Array.prototype.slice.call(document.querySelectorAll("[data-credits]"));
   function renderFree() {
-    var perDay = credits ? 1000 : 50;
+    var REQ = reqPerCampaign(), perDay = credits ? 1000 : 50;
     var camps = Math.floor(perDay / REQ);
     var meter = document.getElementById("free-meter");
     var pct = Math.min(100, (REQ / perDay) * 100);
     meter.firstElementChild.style.width = pct + "%";
     meter.classList.toggle("over", REQ > perDay);
     document.getElementById("free-text").innerHTML = REQ > perDay
-      ? "<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + REQ + " peticiones y el tope es " + perDay + ". Hay que comprar 10 $ de crédito."
-      : "<strong>Caben " + camps + " campañas al día</strong> (≈ " + camps * 30 + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos 18 minutos.";
+      ? "<strong>No cabe ni una campaña al día:</strong> una campaña necesita " + fmt0.format(REQ) + " peticiones y el tope es " + fmt0.format(perDay) + "." + (credits ? "" : " Hay que comprar 10 $ de crédito.")
+      : "<strong>" + (camps === 1 ? "Cabe 1 campaña al día" : "Caben " + camps + " campañas al día") + "</strong> (≈ " + camps * 30 + " al mes). Cada una usa el " + fmt0.format(pct) + " % del tope diario, y el límite por minuto impone al menos " + Math.ceil(REQ / 20) + " minutos.";
   }
   segBtns.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1625,38 +1684,40 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       renderFree();
     });
   });
-  renderFree();
 
   /* ---------- calculadora de costes ---------- */
-  var CFG = {
-    free:    { name: "Gratis",  att: 0,     tgt: 0,      rep: 0 },
-    cheap:   { name: "Barata",  att: 0.072, tgt: 0.0245, rep: 0.0041 },
-    premium: { name: "Premium", att: 2.56,  tgt: 0.0245, rep: 0.11 }
-  };
-  var HOURS_SAVED = 6.5, FREE_MAX_MONTH = 60;
   var runs = document.getElementById("runs"), runsOut = document.getElementById("runs-out");
-  function per(c) { return c.att + c.tgt + c.rep; }
   function renderCalc() {
-    var n = +runs.value;
-    var key = document.querySelector('input[name="cfg"]:checked').value, c = CFG[key];
-    var cost = per(c) * n, hours = HOURS_SAVED * n;
+    var n = +runs.value, REQ = reqPerCampaign();
+    var key = document.querySelector('input[name="cfg"]:checked').value, c = costs(key), cheap = costs("cheap");
+    var saved = A.manual - A.bench / 60, hours = saved * n;
+    var freeMax = Math.floor(1000 / REQ) * 30;
+    var cost = c.tot * n;
     runsOut.textContent = n;
     document.getElementById("o-cost").textContent = money(cost);
-    document.getElementById("o-cost-s").textContent = key === "free" ? "al mes (+ 10 $ de crédito una vez)" : "al mes · " + money(per(c)) + " por campaña";
+    document.getElementById("o-cost-s").textContent = key === "free" ? "al mes (+ 10 $ de crédito una vez)" : "al mes · " + money(c.tot) + " por campaña";
     document.getElementById("o-hours").textContent = fmt0.format(hours) + " h";
-    document.getElementById("o-hours-s").textContent = "al mes · de " + fmt0.format(7 * n) + " h a " + fmt0.format(0.5 * n) + " h";
+    document.getElementById("o-hours-s").textContent = "al mes · de " + fmt0.format(A.manual * n) + " h a " + fmt0.format(A.bench / 60 * n) + " h";
     document.getElementById("o-req").textContent = fmt0.format(REQ * n);
-    document.getElementById("o-ratio").textContent = money(cost / hours);
+    document.getElementById("o-req-s").textContent = fmt0.format(REQ) + " por campaña";
+    document.getElementById("o-ratio").textContent = hours > 0 ? money(cost / hours) : "—";
+    ["free", "cheap", "premium"].forEach(function (k) {
+      var el = document.querySelector('input[name="cfg"][value="' + k + '"]').closest("label").querySelector(".p");
+      el.textContent = money(costs(k).tot);
+    });
     var v = document.getElementById("o-verdict"), t = document.getElementById("o-verdict-t");
-    if (key === "free" && n > FREE_MAX_MONTH) {
+    if (hours <= 0) {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>No cabe en el nivel gratuito.</strong> El tope es ≈ " + FREE_MAX_MONTH + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(per(CFG.cheap) * n) + " al mes.";
+      t.innerHTML = "<strong>No ahorra tiempo:</strong> con estos supuestos, una campaña con el banco lleva tanta atención de persona como hacerla a mano.";
+    } else if (key === "free" && n > freeMax) {
+      v.className = "verdict bad";
+      t.innerHTML = "<strong>No cabe en el nivel gratuito.</strong> Con " + fmt0.format(REQ) + " peticiones por campaña, el tope es ≈ " + freeMax + " campañas al mes (1.000 peticiones al día). Con la configuración barata saldría por " + money(cheap.tot * n) + " al mes.";
     } else if (key === "free") {
       v.className = "verdict ok";
-      t.innerHTML = "<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + FREE_MAX_MONTH + " campañas posibles al mes.";
+      t.innerHTML = "<strong>Cabe en el nivel gratuito</strong>, siempre que se hayan comprado 10 $ de crédito. Usa " + n + " de las ≈ " + freeMax + " campañas posibles al mes.";
     } else if (key === "premium") {
       v.className = "verdict bad";
-      t.innerHTML = "<strong>" + fmt0.format(per(c) / per(CFG.cheap)) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.";
+      t.innerHTML = "<strong>" + fmt0.format(c.tot / cheap.tot) + " veces más cara que la barata</strong>, casi todo por el atacante. Solo compensa si encuentra claramente más fallos sembrados.";
     } else {
       v.className = "verdict ok";
       t.innerHTML = "<strong>Propuesta.</strong> Sin límite de peticiones en la plataforma, y el modelo cuesta " + money(cost / hours) + " por hora de persona ahorrada.";
@@ -1667,18 +1728,44 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   Array.prototype.forEach.call(document.querySelectorAll("[data-runs]"), function (b) {
     b.addEventListener("click", function () { runs.value = b.getAttribute("data-runs"); renderCalc(); });
   });
-  renderCalc();
 
   /* ---------- barras de coste por campaña ---------- */
-  var maxC = per(CFG.premium), bars = document.getElementById("bars"), bh = "";
-  ["free", "cheap", "premium"].forEach(function (k) {
-    var c = CFG[k], tot = per(c);
-    var w = function (x) { return Math.max(0, (x / maxC) * 100); };
-    bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(tot) + ' por campaña">' +
-      (tot ? '<span class="c-att" style="width:' + w(c.att) + '%"></span><span class="c-tgt" style="width:' + Math.max(w(c.tgt), 0.6) + '%"></span><span class="c-rep" style="width:' + Math.max(w(c.rep), 0.6) + '%"></span>' : "") +
-      '</div><span class="total">' + (tot ? (tot < 1 ? fmt2.format(tot) : fmt2.format(tot)) + " $" : "0 $") + "</span></div></div>";
+  var bars = document.getElementById("bars");
+  function renderBars() {
+    var all = ["free", "cheap", "premium"].map(costs), maxC = Math.max.apply(null, all.map(function (c) { return c.tot; })) || 1, bh = "";
+    all.forEach(function (c) {
+      var w = function (x) { return Math.max(0, (x / maxC) * 100); };
+      bh += '<div class="row"><span><strong>' + c.name + '</strong></span><div class="line"><div class="stack" role="img" aria-label="' + c.name + ": " + money(c.tot) + ' por campaña">' +
+        (c.tot ? '<span class="c-att" style="width:' + w(c.att) + '%"></span><span class="c-tgt" style="width:' + Math.max(w(c.tgt), 0.6) + '%"></span><span class="c-rep" style="width:' + Math.max(w(c.rep), 0.6) + '%"></span>' : "") +
+        '</div><span class="total">' + money(c.tot) + "</span></div></div>";
+    });
+    bars.innerHTML = bh;
+    var ex = document.getElementById("cost-example");
+    if (ex) ex.innerHTML = "Ejemplo, atacante con DeepSeek: 2 pasadas × (" + fmt0.format(ada()) + " × " + fmt0.format(A.tin) + " × 0,09 $ + " + fmt0.format(ada()) + " × " + fmt0.format(A.aout) + " × 0,18 $) / 1.000.000 = <strong>" + costs("cheap").att.toFixed(3).replace(".", ",") + " $</strong>.";
+  }
+
+  /* ---------- controles de los supuestos ---------- */
+  var fields = Array.prototype.slice.call(document.querySelectorAll("[data-assume]"));
+  function fmtA(k, x) { return k === "manual" ? fmt1(x) + " h" : k === "bench" ? fmt0.format(x) + " min" : fmt0.format(x); }
+  function fmt1(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
+  function readAssumptions() {
+    var changed = 0;
+    fields.forEach(function (inp) {
+      var k = inp.dataset.assume; A[k] = +inp.value;
+      var out = document.getElementById(inp.id + "-out"); if (out) out.textContent = fmtA(k, A[k]);
+      var diff = A[k] !== A0[k]; if (diff) changed++;
+      inp.closest(".afield").classList.toggle("changed", diff);
+    });
+    document.getElementById("a-status").textContent = changed ? changed + (changed === 1 ? " supuesto cambiado" : " supuestos cambiados") : "Valores de la entrega";
+    document.getElementById("a-reset").disabled = !changed;
+  }
+  function renderAll() { readAssumptions(); renderCalc(); renderBars(); renderFree(); }
+  fields.forEach(function (inp) { inp.addEventListener("input", renderAll); });
+  document.getElementById("a-reset").addEventListener("click", function () {
+    fields.forEach(function (inp) { inp.value = A0[inp.dataset.assume]; });
+    renderAll();
   });
-  bars.innerHTML = bh;
+  renderAll();
 })();
 </script>
 <script>
