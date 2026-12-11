@@ -22,9 +22,10 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 - [x] Añadir un enlace discreto en la portada y en el raíl de capítulos que lleve directamente a «Diagramas».
 - Motivo: los 7 capítulos son unas 8 pantallas de scroll antes de llegar al contenido. La primera vez impresiona; la segunda vez molesta, sobre todo a quien corrige.
 
-## 4. Versión para imprimir o exportar a PDF
+## 4. Versión para imprimir o exportar a PDF · descartado
 
-- [ ] Añadir estilos de impresión:
+- **Descartado:** no se hará.
+- ~~Añadir estilos de impresión:~~
   - los capítulos como bloques normales;
   - los dos diagramas visibles;
   - todos los paneles de modelos visibles, no solo la pestaña activa;
@@ -42,6 +43,17 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 - [x] Poner en el README una captura o un GIF de la página.
 - [x] Hacer push (`git push -u origin main`) y activar GitHub Pages: Settings → Pages → `main` / `(root)`. Publicado en https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html
 
+## 7. Soporte multiidioma en `entrega.html` · idea
+
+- [ ] Añadir un selector de idioma en la cabecera: español o inglés.
+- [ ] Al cargar la página, usar el idioma preferido del navegador (`navigator.languages`). Si no coincide con ninguno de los dos, usar inglés por defecto.
+- Notas para cuando se haga:
+  - Recordar la elección del usuario, igual que el tema (`localStorage`), para que prevalezca sobre el idioma del navegador.
+  - Cambiar también el atributo `lang` del `<html>`.
+  - Además de los textos de la página, hay textos dentro de los diagramas (`scripts/diagramas.py`), en las etiquetas del canvas de la historia y en los mensajes de la calculadora.
+  - Decidir si `entrega.md` y el README también tendrán versión en inglés.
+
 ## Descartado
 
+- Versión para imprimir o exportar a PDF (punto 4).
 - Más rediseño visual. La página ya tiene una identidad clara, y añadir más efectos empieza a restar a un trabajo que se evalúa por el contenido.
