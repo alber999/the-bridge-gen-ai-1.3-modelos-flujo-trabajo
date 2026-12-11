@@ -39,7 +39,7 @@ Leyenda: 🤖 = paso con modelo · ⚙️ = código determinista · 👤 = perso
 
 Hay una versión más detallada en draw.io, con carriles por quién hace cada paso:
 
-- Editables: [`diagramas/flujo-a-campana.drawio`](diagramas/flujo-a-campana.drawio) y [`diagramas/flujo-b-juez.drawio`](diagramas/flujo-b-juez.drawio).
+- Editables: [`diagramas/flujo-a-campana.drawio`](diagramas/flujo-a-campana.drawio) y [`diagramas/flujo-b-juez.drawio`](diagramas/flujo-b-juez.drawio). Se abren directamente en el editor: [flujo A](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Falber999%2Fthe-bridge-gen-ai-1.3-modelos-flujo-trabajo%2Fmain%2Fdiagramas%2Fflujo-a-campana.drawio) · [flujo B](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Falber999%2Fthe-bridge-gen-ai-1.3-modelos-flujo-trabajo%2Fmain%2Fdiagramas%2Fflujo-b-juez.drawio).
 - Navegable: [`entrega.html`](entrega.html), con tema claro y oscuro.
 
 Los dos formatos se regeneran con `python3 scripts/diagramas.py`.

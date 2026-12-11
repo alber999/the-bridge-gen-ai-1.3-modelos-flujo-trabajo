@@ -11,6 +11,15 @@ Planificación de principio a fin del MVP del Capstone, el **banco de pruebas mu
 
 🌐 **Entrega navegable:** [ver en GitHub Pages](https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html) · fuente: [`entrega.html`](entrega.html). Tiene tema claro y oscuro, diagramas ampliables y una calculadora de costes.
 📄 **Versión en texto:** [`entrega.md`](entrega.md)
+✏️ **Diagramas en draw.io:** [flujo A · campaña](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Falber999%2Fthe-bridge-gen-ai-1.3-modelos-flujo-trabajo%2Fmain%2Fdiagramas%2Fflujo-a-campana.drawio) · [flujo B · preparar el juez](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Falber999%2Fthe-bridge-gen-ai-1.3-modelos-flujo-trabajo%2Fmain%2Fdiagramas%2Fflujo-b-juez.drawio). Se abren desde este repositorio, así que siempre muestran la última versión.
+
+[![Portada de la entrega: la campaña contada con el scroll](img/captura-portada.png)](https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html)
+
+*La portada cuenta la campaña en 7 capítulos que avanzan con el scroll. Aquí, el capítulo 4: atacantes, asistente objetivo, juez local, comprobadores y persona que revisa.*
+
+![Calculadora de costes con supuestos editables](img/captura-costes.png)
+
+*Calculadora de costes: campañas al mes, configuración de modelos y supuestos editables.*
 
 | Ruta                            | Contenido                                                                          |
 | ------------------------------- | ---------------------------------------------------------------------------------- |
@@ -18,6 +27,7 @@ Planificación de principio a fin del MVP del Capstone, el **banco de pruebas mu
 | `entrega.md`                    | La entrega en Markdown, con los diagramas en SVG y Mermaid                         |
 | `diagramas/*.drawio`            | Diagramas editables en [draw.io](https://app.diagrams.net/): flujo A y flujo B     |
 | `diagramas/*.svg`               | Exportación de los diagramas a imagen                                              |
+| `img/`                          | Capturas de la página para este README                                             |
 | `scripts/diagramas.py`          | Genera los `.drawio`, los `.svg` y `entrega.html` desde una sola especificación    |
 | `scripts/plantilla_entrega.html` | Plantilla de `entrega.html`                                                        |
 | `enunciado/`                    | Enunciado del ejercicio                                                            |

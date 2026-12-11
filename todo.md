@@ -38,8 +38,8 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 
 ## 6. Pequeños cierres
 
-- [ ] Subir también el diagrama A al editor de draw.io; ahora solo tiene enlace el B.
-- [ ] Poner en el README una captura o un GIF de la página.
+- [x] Subir también el diagrama A al editor de draw.io; ahora solo tiene enlace el B.
+- [x] Poner en el README una captura o un GIF de la página.
 - [x] Hacer push (`git push -u origin main`) y activar GitHub Pages: Settings → Pages → `main` / `(root)`. Publicado en https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html
 
 ## Descartado
