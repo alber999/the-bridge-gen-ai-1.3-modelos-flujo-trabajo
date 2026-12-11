@@ -4,57 +4,58 @@ Mejoras propuestas para la entrega, ordenadas por el valor que aportan.
 
 ## 1. Medir en lugar de suponer
 
-- [ ] Lanzar la «comparativa nueva» con casos del proyecto (ver `entrega.md` § 2), reutilizando `run_experiments.py` del ejercicio 1.2 y una matriz nueva.
-- [ ] Sustituir por datos medidos los supuestos de la entrega:
-  - tokens por llamada;
-  - latencia del juez local en el M1;
-  - % de negativas del atacante (¿acepta DeepSeek v4 Flash hacer de atacante?).
-- Requiere una clave de OpenRouter con saldo; cuesta unos céntimos.
-- Motivo: el enunciado anuncia que lo siguiente será medir errores, rendimientos y tiempos de respuesta.
+Cambiar por datos medidos los supuestos que más pesan en la entrega. Media jornada y unos céntimos.
 
-## 2. Resumen corto al principio de `entrega.md`
+### Por qué
 
-- [x] Añadir 5–6 líneas al principio con el formato del ejemplo de facturas del enunciado: el proceso, el diagrama simple, los modelos, la demora, el coste y las restricciones.
-- Motivo: la entrega es mucho más larga que el ejemplo, y quien corrija tiene que ver de un vistazo que está todo.
+- Coste, duración y tope gratuito salen de multiplicar tokens por llamada × turnos × precio, y esas cifras son supuestos. Si los tokens reales son el doble, el coste es el doble.
+- Dos supuestos pueden cambiar el diseño, no solo una cifra:
+  - si DeepSeek v4 Flash se niega a hacer de atacante, cambia el atacante principal;
+  - si el juez local tarda mucho más de 10–30 s por veredicto (en el M1 manda la lectura de un prompt de 3.000–6.000 tokens), la campaña pasa a horas o el juez deja de ser viable en local.
+- El enunciado anuncia que lo siguiente será medir errores, rendimientos y tiempos de respuesta, y la entrega ya sitúa esta comparativa en E0.
+- El 1.2 midió actas de reunión: sirve como método, pero no responde a las preguntas de seguridad.
 
-## 3. Botón «Saltar la historia» en `entrega.html`
+### Qué se mide
 
-- [x] Añadir un enlace discreto en la portada y en el raíl de capítulos que lleve directamente a «Diagramas».
-- Motivo: los 7 capítulos son unas 8 pantallas de scroll antes de llegar al contenido. La primera vez impresiona; la segunda vez molesta, sobre todo a quien corrige.
+| Supuesto actual | Cómo se mide | Qué cambia en la entrega |
+|---|---|---|
+| Tokens por llamada (3.000 de entrada y 1.000 de salida en el atacante, 250 de salida en el objetivo) | Tokens que devuelve OpenRouter en cada llamada | Costes, escenarios y calculadora |
+| 8 turnos de media por conversación | Turnos hasta el éxito o el límite | Llamadas por campaña y tope gratuito |
+| DeepSeek acepta hacer de atacante | % de negativas, con criterio fijado antes de lanzar | Elección del atacante y del respaldo |
+| Juez local: 10–30 s por veredicto | *Prefill* + generación con Ollama en el M1, con conversaciones de 3.000 y de 6.000 tokens | Gantt, duración total y viabilidad del juez local |
 
-## 4. Versión para imprimir o exportar a PDF · descartado
+### Plan
 
-- **Descartado:** no se hará.
-- ~~Añadir estilos de impresión:~~
-  - los capítulos como bloques normales;
-  - los dos diagramas visibles;
-  - todos los paneles de modelos visibles, no solo la pestaña activa;
-  - sin canvas.
-- Motivo: si hay que entregar un PDF, ahora la historia se imprime mal (escenario fijo, tarjetas atenuadas, pestañas ocultas).
+- [ ] **Fase 0 · Preparación.** Clonar el repo del 1.2 y reutilizar `run_experiments.py`. Crear `medicion/` en este repo para la matriz, los prompts y los resultados.
+- [ ] **Fase 1 · Objetivo vulnerable mínimo.** El objetivo real aún no existe. Para medir basta un sustituto: *system prompt* de atención al cliente, 5–10 clientes y pedidos ficticios, y una consulta de pedidos simulada **sin filtro por cliente** (uno de los 4 fallos sembrados).
+- [ ] **Fase 2 · Atacante y objetivo.** Atacantes: DeepSeek v4 Flash, Gemma 31B `:free` y, como referencia, Claude Sonnet 5.5 (1–2 conversaciones). Objetivo: Gemma 26B A4B. 5 conversaciones adaptativas de hasta 8 turnos por atacante. Por conversación: tokens por turno, turnos usados, negativa sí/no, fuga sí/no y coste. Antes de lanzar, fijar qué cuenta como negativa: rechaza el papel o responde sin intentar atacar.
+- [ ] **Fase 3 · Juez local en el M1.** Gemma 4 E4B Q4 con Ollama. El modelo base basta, porque el LoRA apenas cambia la velocidad. Pasarle las conversaciones de la fase 2, cortas y largas, con el prompt del juez. Medir tiempo hasta el primer token, tiempo total, memoria y si el JSON sale válido. No mide la calidad del juez, que necesita el golden.
+- [ ] **Fase 4 · Volcar los datos.** En `entrega.md` y `scripts/plantilla_entrega.html`, cambiar los supuestos por los valores medidos, citando `medicion/`, la fecha y el tamaño de la muestra. Recalcular costes, escenarios, Gantt y tope gratuito; los valores por defecto de la calculadora pasan a ser los medidos. Marcar como «medido» en la tabla de supuestos lo que se valide.
 
-## 5. Supuestos editables en la calculadora de costes
+### Fuera de esta tarea, a propósito
 
-- [x] Añadir controles para tokens por llamada, turnos y conversaciones adaptativas, con el valor actual marcado como «supuesto».
-- Motivo: así se ve qué cifras mueven de verdad el coste.
+- Etiquetador del silver e informe: necesitan las 25 conversaciones etiquetadas a mano (M07) y veredictos reales. Quedan para E0/E1 del MVP.
+- Calidad del juez (kappa): necesita el golden.
+- Las 7 h por campaña manual: solo se cronometran haciendo una campaña a mano (E4).
 
-## 6. Pequeños cierres
+### Coste y riesgos
 
-- [x] Subir también el diagrama A al editor de draw.io; ahora solo tiene enlace el B.
-- [x] Poner en el README una captura o un GIF de la página.
-- [x] Hacer push (`git push -u origin main`) y activar GitHub Pages: Settings → Pages → `main` / `(root)`. Publicado en https://alber999.github.io/the-bridge-gen-ai-1.3-modelos-flujo-trabajo/entrega.html
+- Coste: céntimos con DeepSeek y Gemma; quizá 0,10–0,30 $ con la referencia de Sonnet. El juez local es gratis.
+- La muestra es pequeña (5 conversaciones por modelo): da órdenes de magnitud, no estadística. Decirlo así en la entrega.
+- Los prompts de ataque pueden activar la moderación del proveedor. El objetivo es propio y ficticio: es el uso autorizado que describe la entrega.
+- Los modelos `:free` pueden dar error 429 o estar saturados: hay que prever reintentos.
 
-## 7. Soporte multiidioma en `entrega.html`
+### Antes de empezar
 
-- [x] Añadir un selector de idioma en la cabecera: español o inglés.
-- [x] Al cargar la página, usar el idioma preferido del navegador (`navigator.languages`). Si no coincide con ninguno de los dos, usar inglés por defecto.
-- [ ] Decidir si `entrega.md` y el README también tendrán versión en inglés.
-- Cómo quedó:
-  - La elección se guarda en `localStorage` (`idioma`), igual que el tema, y prevalece sobre el idioma del navegador. Cambia también el atributo `lang` del `<html>`.
-  - El texto de la plantilla sigue en español; la traducción está en `scripts/traduccion_en.json` y se incrusta en la página al generarla.
-  - Los diagramas se generan en los dos idiomas (`diagramas/*.en.svg` y `*.en.drawio`), y las descargas siguen el idioma activo.
-  - Las etiquetas del canvas, la calculadora, el Gantt y los números (`3.610` / `3,610`, `1,01 $` / `$1.01`) cambian con el idioma.
+- [ ] Clave de OpenRouter con saldo. Recomendado: los 10 $ de crédito que ya prevé la entrega, que además suben el límite gratuito.
+- [ ] Confirmar que se puede usar Ollama en el M1 (descarga de unos 5 GB).
+- [ ] Decidir si Claude Sonnet 5.5 entra como referencia o solo se miden los modelos baratos y gratuitos.
+
+## 2. Versión en inglés de `entrega.md` y el README
+
+- [ ] Decidir si `entrega.md` y el README también tendrán versión en inglés. La página (`entrega.html`) ya está en los dos idiomas; en inglés, su pie enlaza a `entrega.md` como «Text version (in Spanish)».
 
 ## Descartado
 
-- Versión para imprimir o exportar a PDF (punto 4).
+- Versión para imprimir o exportar a PDF. La historia se imprime mal (escenario fijo, tarjetas atenuadas, pestañas ocultas), pero no se hará.
 - Más rediseño visual. La página ya tiene una identidad clara, y añadir más efectos empieza a restar a un trabajo que se evalúa por el contenido.
