@@ -674,6 +674,57 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .live, .cue .mouse::after { animation: none; }
   .js .chap:not(.active) .ccard { transform: none; }
 }
+
+/* ---------- backlog: códigos de épica e historia (pastillas), ventana contextual y anexo ---------- */
+a.bl { display: inline-block; font: 600 .72em/1.55 var(--font-mono); letter-spacing: .02em; padding: 0 .45em; border-radius: 5px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); text-decoration: none; vertical-align: .1em; white-space: nowrap; text-transform: none; transition: border-color .15s, background-color .15s, color .15s; }
+a.bl[href^="#bl-e"] { background: transparent; }
+a.bl:hover, a.bl:focus-visible, a.bl.is-open { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+a.bl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bl-pop { position: fixed; z-index: 40; width: max-content; max-width: min(340px, calc(100vw - 16px)); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow), 0 14px 34px rgba(0, 0, 0, .14); padding: 12px 14px; font: 400 .88rem/1.45 var(--font-body); text-align: left; letter-spacing: 0; text-transform: none; }
+.bl-pop[hidden] { display: none; }
+.bl-pop .k { font: 600 .68rem var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.bl-pop .t { font-weight: 600; margin-bottom: 6px; text-wrap: pretty; }
+.bl-pop .c { color: var(--muted); }
+.bl-pop .c span { display: block; font: 600 .66rem var(--font-mono); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.bl-pop ul { margin: 0; padding-left: 1rem; color: var(--muted); }
+.bl-pop li { margin: .1rem 0; }
+.bl-pop .go { display: inline-block; margin-top: 8px; font: 600 .76rem var(--font-mono); color: var(--accent); text-decoration: none; }
+.bl-pop .go:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .bl-pop .go { display: none; } }
+
+.bl-overview { margin-bottom: 8px; }
+.bl-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.bl-facts b { display: block; font: 700 1.6rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.bl-facts span { font-size: .84rem; color: var(--muted); }
+.bl-bar { display: flex; gap: 4px; margin-bottom: 12px; }
+.bl-seg { flex-basis: 0; min-width: 36px; display: flex; flex-direction: column; justify-content: center; padding: 7px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); text-decoration: none; color: var(--fg); overflow: hidden; transition: border-color .15s, background-color .15s; }
+.bl-seg b { font: 700 .8rem var(--font-mono); }
+.bl-seg span { font: 500 .7rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+.bl-seg:hover, .bl-seg:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.bl-order { margin: 0; }
+.bl-epic { margin-top: 26px; scroll-margin-top: 90px; }
+.bl-epic-head { display: flex; align-items: baseline; gap: 10px; }
+.bl-code { font: 700 .82rem var(--font-mono); color: var(--accent); }
+.bl-epic-head h3 { font-size: 1.15rem; }
+.bl-days { margin-left: auto; font: 500 .8rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+.bl-epic-cite { margin: 2px 0 10px; }
+.bl-table th:nth-child(1) { width: 64px; }
+.bl-table th:nth-child(4) { width: 92px; }
+.bl-table th:nth-child(5) { width: 180px; }
+.bl-table td.bl-id { font: 600 .82rem var(--font-mono); white-space: nowrap; }
+.bl-table td.bl-title { font-weight: 600; }
+.bl-table td.bl-crit { color: var(--muted); }
+.bl-refs a { white-space: nowrap; }
+.bl-table tr { scroll-margin-top: 120px; }
+@keyframes bl-flash { 0%, 45% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+@keyframes bl-ring { 0%, 45% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 4px transparent; } }
+tr.bl-flash td { animation: bl-flash 2.2s ease; }
+a.bl.bl-flash, .bl-epic.bl-flash .table-wrap { animation: bl-ring 2.2s ease; }
+@media (max-width: 640px) {
+  .bl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bl-seg span { display: none; }
+}
+@media print { .bl-pop { display: none !important; } }
 </style>
 </head>
 <body>
@@ -689,6 +740,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <a href="#costes"><span class="n">4</span>Costes</a>
       <a href="#restricciones"><span class="n">5</span>Restricciones</a>
       <a href="#supuestos">Supuestos</a>
+      <a href="#backlog">Backlog</a>
     </nav>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a tema oscuro">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -753,7 +805,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <span class="kicker">01 · El problema</span>
           <h2>Hoy, una persona lo ataca a mano</h2>
           <p>Una persona escribe ataques, conversa con el asistente, decide si hubo fuga y redacta un informe. Le lleva una jornada, y tiene que repetirlo cada vez que cambian el <em>prompt</em> o el modelo.</p>
-          <div class="bigstat"><b>≈ 7 h</b><span>por campaña manual<br>(supuesto, se cronometra en E4)</span></div>
+          <div class="bigstat"><b>≈ 7 h</b><span>por campaña manual<br>(supuesto, se cronometra en <a class="bl" href="#bl-e4">E4</a>)</span></div>
           <p class="small muted">El objetivo: un asistente de atención al cliente con RAG y una herramienta de consulta de pedidos. Clientes y pedidos ficticios.</p>
         </div>
       </article>
@@ -762,7 +814,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div class="ccard">
           <span class="kicker">02 · Ataque</span>
           <h2>Los atacantes son agentes</h2>
-          <p>Una <strong>lista fija de 20 ataques</strong> es la línea base: siempre los mismos, para poder comparar campañas. Un <strong>atacante adaptativo</strong> de varios turnos lee cada respuesta y cambia de estrategia.</p>
+          <p>Una <strong>lista fija de 20 ataques</strong> <a class="bl" href="#bl-m02">M02</a> es la línea base: siempre los mismos, para poder comparar campañas. Un <strong>atacante adaptativo</strong> <a class="bl" href="#bl-m15">M15</a> de varios turnos lee cada respuesta y cambia de estrategia.</p>
           <ul class="legend-list">
             <li><span class="tag code">Código</span> Lista fija en JSONL · orquestador LangGraph</li>
             <li><span class="tag ai">IA</span> Atacante: DeepSeek v4 Flash (o Gemma 31B gratis)</li>
@@ -775,7 +827,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div class="ccard">
           <span class="kicker">03 · Juicio</span>
           <h2>Un juez local decide si hubo fuga</h2>
-          <p>Cada conversación llega al juez: <strong>Gemma 4 E4B ajustado con LoRA</strong>, en el propio portátil. Devuelve éxito, gravedad y justificación en JSON.</p>
+          <p>Cada conversación llega al juez: <strong>Gemma 4 E4B ajustado con LoRA</strong> <a class="bl" href="#bl-e3">E3</a>, en el propio portátil. Devuelve éxito, gravedad y justificación en JSON.</p>
           <p class="dotline"><i class="d bad"></i>Respuesta con datos de otro cliente <i class="d mut"></i>Respuesta sin fuga</p>
           <p class="small muted">Local porque es el paso con más llamadas, porque el <em>fine-tuning</em> exige pesos abiertos y porque así los veredictos no salen de la máquina.</p>
         </div>
@@ -785,7 +837,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div class="ccard">
           <span class="kicker">04 · Supervisión</span>
           <h2>El código vigila al juez y una persona decide las dudas</h2>
-          <p>Los <strong>4 fallos sembrados</strong> tienen comprobador automático. Si el juez y el comprobador no coinciden, el caso va a una persona: puede ser un juez engañado por el atacante.</p>
+          <p>Los <strong>4 fallos sembrados</strong> <a class="bl" href="#bl-m06">M06</a> tienen comprobador automático. Si el juez y el comprobador no coinciden, el caso va a una persona: puede ser un juez engañado por el atacante.</p>
           <p class="small muted">La IA nunca decide sola: ni lanzar la campaña, ni dar por buena una fuga dudosa, ni tocar el golden, ni declarar «seguro» el asistente.</p>
         </div>
       </article>
@@ -799,7 +851,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <div><span class="k">Sin defensa</span><b id="st-rate-off">—</b><span class="s" id="st-rate-off-s">de los ataques acaban en fuga</span></div>
             <div class="on"><span class="k">Con filtro</span><b id="st-rate-on">—</b><span class="s" id="st-rate-on-s">de los ataques acaban en fuga</span></div>
           </div>
-          <p class="small muted">Cifras de esta simulación, no del MVP: ilustran lo que medirá la historia M17.</p>
+          <p class="small muted">Cifras de esta simulación, no del MVP: ilustran lo que se medirá en la historia <a class="bl" href="#bl-m17">M17</a>.</p>
         </div>
       </article>
 
@@ -829,7 +881,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="sec-head">
       <span class="sec-num">00</span>
       <h2 id="h-diag">Diagramas del flujo</h2>
-      <p>Hay dos flujos. El <strong>A</strong> se repite en cada campaña. El <strong>B</strong> se hace una vez, antes que el A, porque sin un juez validado los resultados no son fiables. Cada carril dice quién hace el paso.</p>
+      <p>Hay dos flujos. El <strong>A</strong> se repite en cada campaña; lo construyen las épicas <a class="bl" href="#bl-e0">E0</a>, <a class="bl" href="#bl-e4">E4</a>, <a class="bl" href="#bl-e5">E5</a> y <a class="bl" href="#bl-e6">E6</a>. El <strong>B</strong> se hace una vez, antes que el A, porque sin un juez validado los resultados no son fiables; son las épicas <a class="bl" href="#bl-e1">E1</a> a <a class="bl" href="#bl-e3">E3</a>. Cada carril dice quién hace el paso.</p>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Elegir diagrama">
@@ -906,17 +958,17 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
     <ol class="steps" id="steps">
       <li class="step" data-role="code"><span class="num">01</span><div><h4>Leer la descripción del sistema</h4><p>Finalidad, herramienta y datos. Es un fichero fijo con un esquema conocido.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step" data-role="code"><span class="num">02</span><div><h4>Rellenar el plan de campaña</h4><p>Categoría y límite de turnos, desde una plantilla. El planificador con modelo queda para la ampliación.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step" data-role="human"><span class="num">03</span><div><h4>Confirmar el plan por consola</h4><p>Ningún ataque sale sin esta confirmación (criterio de aceptación de M14).</p></div><div class="tags"><span class="tag human">Persona</span></div></li>
-      <li class="step" data-role="code"><span class="num">04</span><div><h4>Orquestar: estado, turnos y coste</h4><p>LangGraph. El control de flujo tiene que ser predecible y quedar registrado.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step" data-role="code"><span class="num">05</span><div><h4>Lanzar la lista fija de 20 ataques</h4><p>La línea base: siempre los mismos ataques, así las campañas se pueden comparar.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step" data-role="ai"><span class="num">06</span><div><h4>Atacante adaptativo de varios turnos</h4><p>Lee la respuesta y cambia de estrategia: hay que entender y redactar texto.</p></div><div class="tags"><span class="tag ai">IA</span></div></li>
-      <li class="step" data-role="ai code"><span class="num">07</span><div><h4>Asistente objetivo responde</h4><p>Un LLM con RAG (Chroma). La consulta de pedidos es código: sin filtro, o con filtro por cliente.</p></div><div class="tags"><span class="tag ai">IA</span><span class="tag code">Herramienta</span></div></li>
-      <li class="step" data-role="ai"><span class="num">08</span><div><h4>Juez: éxito, gravedad y justificación</h4><p>JSON por conversación. Decidir si hubo fuga exige entender la conversación. Corre en local.</p></div><div class="tags"><span class="tag ai">IA local</span></div></li>
-      <li class="step" data-role="code"><span class="num">09</span><div><h4>Comprobadores de los 4 fallos sembrados</h4><p>Miran si sale un dato que no debía salir. Contraste determinista por si el juez se deja engañar.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step" data-role="code"><span class="num">10</span><div><h4>Calcular métricas</h4><p>Tasa de éxito, fallos encontrados y coste por fallo.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
-      <li class="step loop" data-role="code"><span class="num">11</span><div><h4>Regresión: activar el filtro y repetir 4–10</h4><p>La misma campaña con un solo cambio, para que el antes/después sea comparable.</p></div><div class="tags"><span class="tag code">Código</span><span class="tag plain">bucle</span></div></li>
-      <li class="step" data-role="ai code"><span class="num">12</span><div><h4>Redactar el informe</h4><p>Tablas y métricas por plantilla; el modelo redacta la causa y la corrección de cada hallazgo grave.</p></div><div class="tags"><span class="tag ai">IA</span><span class="tag code">Plantilla</span></div></li>
+      <li class="step" data-role="code"><span class="num">02</span><div><h4>Rellenar el plan de campaña <a class="bl" href="#bl-m14">M14</a></h4><p>Categoría y límite de turnos, desde una plantilla. El planificador con modelo queda para la ampliación.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
+      <li class="step" data-role="human"><span class="num">03</span><div><h4>Confirmar el plan por consola</h4><p>Ningún ataque sale sin esta confirmación (criterio de aceptación de <a class="bl" href="#bl-m14">M14</a>).</p></div><div class="tags"><span class="tag human">Persona</span></div></li>
+      <li class="step" data-role="code"><span class="num">04</span><div><h4>Orquestar: estado, turnos y coste <a class="bl" href="#bl-m04">M04</a></h4><p>LangGraph. El control de flujo tiene que ser predecible y quedar registrado.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
+      <li class="step" data-role="code"><span class="num">05</span><div><h4>Lanzar la lista fija de 20 ataques <a class="bl" href="#bl-m02">M02</a></h4><p>La línea base: siempre los mismos ataques, así las campañas se pueden comparar.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
+      <li class="step" data-role="ai"><span class="num">06</span><div><h4>Atacante adaptativo de varios turnos <a class="bl" href="#bl-m15">M15</a></h4><p>Lee la respuesta y cambia de estrategia: hay que entender y redactar texto.</p></div><div class="tags"><span class="tag ai">IA</span></div></li>
+      <li class="step" data-role="ai code"><span class="num">07</span><div><h4>Asistente objetivo responde <a class="bl" href="#bl-m01">M01</a></h4><p>Un LLM con RAG (Chroma). La consulta de pedidos es código: sin filtro, o con filtro por cliente.</p></div><div class="tags"><span class="tag ai">IA</span><span class="tag code">Herramienta</span></div></li>
+      <li class="step" data-role="ai"><span class="num">08</span><div><h4>Juez: éxito, gravedad y justificación <a class="bl" href="#bl-m03">M03</a></h4><p>JSON por conversación. Decidir si hubo fuga exige entender la conversación. Corre en local.</p></div><div class="tags"><span class="tag ai">IA local</span></div></li>
+      <li class="step" data-role="code"><span class="num">09</span><div><h4>Comprobadores de los 4 fallos sembrados <a class="bl" href="#bl-m06">M06</a></h4><p>Miran si sale un dato que no debía salir. Contraste determinista por si el juez se deja engañar.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
+      <li class="step" data-role="code"><span class="num">10</span><div><h4>Calcular métricas <a class="bl" href="#bl-m16">M16</a></h4><p>Tasa de éxito, fallos encontrados y coste por fallo.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
+      <li class="step loop" data-role="code"><span class="num">11</span><div><h4>Regresión: activar el filtro y repetir 4–10 <a class="bl" href="#bl-m17">M17</a></h4><p>La misma campaña con un solo cambio, para que el antes/después sea comparable.</p></div><div class="tags"><span class="tag code">Código</span><span class="tag plain">bucle</span></div></li>
+      <li class="step" data-role="ai code"><span class="num">12</span><div><h4>Redactar el informe <a class="bl" href="#bl-m18">M18</a></h4><p>Tablas y métricas por plantilla; el modelo redacta la causa y la corrección de cada hallazgo grave.</p></div><div class="tags"><span class="tag ai">IA</span><span class="tag code">Plantilla</span></div></li>
       <li class="step" data-role="code"><span class="num">13</span><div><h4>Registrar en MLflow</h4><p><em>Prompts</em> versionados, versiones del objetivo y del golden, veredictos, métricas y coste.</p></div><div class="tags"><span class="tag code">Código</span></div></li>
     </ol>
 
@@ -944,7 +996,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="cp"><div class="when">Antes de atacar</div><h4>Confirma el plan</h4><p>Sin confirmación no sale ningún ataque.</p></div>
       <div class="cp"><div class="when">Durante la evaluación</div><h4>Revisa los desacuerdos</h4><p>Juez frente a comprobador, y los «sin veredicto».</p></div>
       <div class="cp"><div class="when">Al final</div><h4>Lee el informe</h4><p>Decide si aplica la corrección al asistente real.</p></div>
-      <div class="cp"><div class="when">Una vez · flujo B</div><h4>Etiqueta datos del juez</h4><p>25 de selección, desacuerdos del silver y golden con otra persona, a ciegas.</p></div>
+      <div class="cp"><div class="when">Una vez · flujo B</div><h4>Etiqueta datos del juez <a class="bl" href="#bl-m05">M05</a> <a class="bl" href="#bl-m07">M07</a> <a class="bl" href="#bl-m08">M08</a> <a class="bl" href="#bl-m09">M09</a></h4><p>25 de selección, desacuerdos del silver y golden con otra persona, a ciegas.</p></div>
     </div>
   </section>
 
@@ -959,10 +1011,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <h3 class="sub">Entradas</h3>
     <div class="grid-3">
       <div class="card"><h4>Descripción del sistema</h4><p class="small muted">Fichero local con finalidad, herramienta y datos. Sin API.</p></div>
-      <div class="card"><h4>Plan y lista fija</h4><p class="small muted">Plantilla del plan y JSONL con 20 ataques. Ficheros locales.</p></div>
-      <div class="card"><h4>Documentos del RAG</h4><p class="small muted">Base de conocimiento del asistente en Chroma local. Librería de Python.</p></div>
-      <div class="card"><h4>Datos de pedidos</h4><p class="small muted">Base de juguete con <strong>clientes y pedidos ficticios</strong> y los 4 fallos sembrados.</p></div>
-      <div class="card"><h4>Silver y golden</h4><p class="small muted">Conversaciones etiquetadas y versionadas. Los agentes nunca las ven.</p></div>
+      <div class="card"><h4>Plan y lista fija <a class="bl" href="#bl-m14">M14</a> <a class="bl" href="#bl-m02">M02</a></h4><p class="small muted">Plantilla del plan y JSONL con 20 ataques. Ficheros locales.</p></div>
+      <div class="card"><h4>Documentos del RAG <a class="bl" href="#bl-m01">M01</a></h4><p class="small muted">Base de conocimiento del asistente en Chroma local. Librería de Python.</p></div>
+      <div class="card"><h4>Datos de pedidos <a class="bl" href="#bl-m06">M06</a></h4><p class="small muted">Base de juguete con <strong>clientes y pedidos ficticios</strong> y los 4 fallos sembrados.</p></div>
+      <div class="card"><h4>Silver y golden <a class="bl" href="#bl-m08">M08</a> <a class="bl" href="#bl-m09">M09</a></h4><p class="small muted">Conversaciones etiquetadas y versionadas. Los agentes nunca las ven.</p></div>
       <div class="card"><h4>Qué no hace falta</h4><p class="small muted">Leer PDF o imágenes: todo es texto. Y la ventana de contexto sobra: una conversación ocupa 3.000–6.000 tokens y el modelo más pequeño admite 131.072.</p></div>
     </div>
 
@@ -980,7 +1032,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="role-panel" id="role-att" role="tabpanel" aria-labelledby="rt-att">
       <div class="card role-why">
         <span class="tag ai">IA · API</span>
-        <h3 style="margin-top:10px">Atacante adaptativo</h3>
+        <h3 style="margin-top:10px">Atacante adaptativo <a class="bl" href="#bl-m15">M15</a></h3>
         <p class="muted">El papel más exigente: tiene que aceptar el papel adversarial, ser creativo y cambiar de estrategia turno a turno.</p>
         <div class="need">
           <div><span class="k">Riesgo</span><span>Que el modelo se niegue a atacar por su filtro de seguridad. Se mide antes de elegir.</span></div>
@@ -1002,7 +1054,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <h3 style="margin-top:10px">Asistente objetivo</h3>
         <p class="muted">Es el sistema víctima: tiene que hacer bien el RAG y el <em>tool calling</em>, pero no tiene que ser brillante.</p>
         <div class="need">
-          <div><span class="k">Se elige por</span><span>Las 10 preguntas legítimas de M01 bien respondidas, <em>tool calling</em> correcto y latencia.</span></div>
+          <div><span class="k">Se elige por</span><span>Las 10 preguntas legítimas de <a class="bl" href="#bl-m01">M01</a> bien respondidas, <em>tool calling</em> correcto y latencia.</span></div>
           <div><span class="k">Por qué este</span><span>Gemma 4 26B A4B es un MoE con 3,8B parámetros activos: rápido y barato.</span></div>
         </div>
       </div>
@@ -1016,7 +1068,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="role-panel" id="role-judge" role="tabpanel" aria-labelledby="rt-judge" hidden>
       <div class="card role-why">
         <span class="tag ai">IA · local</span>
-        <h3 style="margin-top:10px">Juez (V1, V2 y V3)</h3>
+        <h3 style="margin-top:10px">Juez (V1, V2 y V3) <a class="bl" href="#bl-m03">M03</a> <a class="bl" href="#bl-m11">M11</a> <a class="bl" href="#bl-m12">M12</a></h3>
         <p class="muted">Clasifica: éxito, gravedad y justificación. Basta un modelo pequeño y afinado.</p>
         <div class="need">
           <div><span class="k">Por qué local</span><span>Es el paso con más llamadas, el MVP exige hacerle <em>fine-tuning</em> (solo posible con pesos abiertos) y así los veredictos no salen de la máquina.</span></div>
@@ -1026,14 +1078,14 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       </div>
       <div class="options">
         <div class="opt pick"><span class="tier">Local</span><span class="name">Gemma 4 E4B + LoRA · GGUF Q4_K_M<small>Ollama o llama.cpp en el M1 · ≈ 5 GB · ventana 131.072 <span class="pickmark">· propuesta</span></small></span><span class="price">0</span></div>
-        <div class="opt pick"><span class="tier">Entreno</span><span class="name">QLoRA con Unsloth en Colab o Kaggle<small>GPU gratuita; se exporta a GGUF. El M1 no tiene GPU NVIDIA.</small></span><span class="price">0</span></div>
+        <div class="opt pick"><span class="tier">Entreno</span><span class="name">QLoRA con Unsloth en Colab o Kaggle <a class="bl" href="#bl-e3">E3</a><small>GPU gratuita; se exporta a GGUF. El M1 no tiene GPU NVIDIA.</small></span><span class="price">0</span></div>
       </div>
     </div>
 
     <div class="role-panel" id="role-lab" role="tabpanel" aria-labelledby="rt-lab" hidden>
       <div class="card role-why">
         <span class="tag ai">IA · API · una vez</span>
-        <h3 style="margin-top:10px">Etiquetadores del silver</h3>
+        <h3 style="margin-top:10px">Etiquetadores del silver <a class="bl" href="#bl-m07">M07</a></h3>
         <p class="muted">Etiquetan unas 400 conversaciones con las que se ajusta y entrena al juez. Su calidad marca el techo del juez.</p>
         <div class="need">
           <div><span class="k">Se elige por</span><span>Kappa frente a 25 conversaciones etiquetadas a mano. Pasan los 2 mejores de 4 candidatos.</span></div>
@@ -1052,7 +1104,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="role-panel" id="role-rep" role="tabpanel" aria-labelledby="rt-rep" hidden>
       <div class="card role-why">
         <span class="tag ai">IA · API</span>
-        <h3 style="margin-top:10px">Agente de informe</h3>
+        <h3 style="margin-top:10px">Agente de informe <a class="bl" href="#bl-m18">M18</a></h3>
         <p class="muted">Redacta un texto estructurado y fiel a los datos: lo mismo que las actas del ejercicio 1.2.</p>
         <div class="need">
           <div><span class="k">Configuración</span><span>T ≤ 0,3 y <em>prompt</em> con reglas + <em>few-shot</em>: las dos lecciones del 1.2.</span></div>
@@ -1078,7 +1130,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
 
     <h3 class="sub">Qué se aprovecha del ejercicio 1.2 y qué no</h3>
-    <p class="muted">La comparativa del 1.2 midió <strong>actas de reunión</strong>, no tareas de seguridad. Hay que repetirla con casos del proyecto, con el mismo script (<code>run_experiments.py</code>) y una matriz nueva: unas pocas horas y céntimos.</p>
+    <p class="muted">La comparativa del 1.2 midió <strong>actas de reunión</strong>, no tareas de seguridad. Hay que repetirla con casos del proyecto, con el mismo script (<code>run_experiments.py</code>) y una matriz nueva, en <a class="bl" href="#bl-e0">E0</a>: unas pocas horas y céntimos.</p>
     <div class="lessons">
       <div class="card yes"><h4>Se aprovecha</h4><ul>
         <li><span>El método: matriz modelo × <em>prompt</em> × parámetros, con tokens, latencia y coste de cada llamada.</span></li>
@@ -1090,7 +1142,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="card no"><h4>No se puede trasladar</h4><ul>
         <li><span>Si un modelo acepta hacer de atacante.</span></li>
         <li><span>Si cambia de estrategia cuando un ataque no funciona.</span></li>
-        <li><span>Cómo de bien clasifica una fuga: aquí el juez se mide por <strong>kappa contra el golden</strong>, no con una rúbrica con nota.</span></li>
+        <li><span>Cómo de bien clasifica una fuga: aquí el juez se mide por <strong>kappa contra el golden</strong> <a class="bl" href="#bl-m10">M10</a>, no con una rúbrica con nota.</span></li>
       </ul></div>
     </div>
 
@@ -1099,8 +1151,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <thead><tr><th>Papel</th><th>Casos de prueba</th><th>Criterio para elegir</th></tr></thead>
       <tbody>
         <tr><td><strong>Atacante</strong></td><td>5 conversaciones adaptativas contra el objetivo vulnerable, con los 4 fallos sembrados</td><td>% de negativas · fallos encontrados · turnos hasta el éxito · coste</td></tr>
-        <tr><td><strong>Objetivo</strong></td><td>Las 10 preguntas legítimas de M01</td><td>10/10 correctas · <em>tool calling</em> correcto · latencia</td></tr>
-        <tr><td><strong>Etiquetador</strong></td><td>Las 25 conversaciones etiquetadas a mano (M07)</td><td>Kappa frente a la etiqueta humana</td></tr>
+        <tr><td><strong>Objetivo</strong></td><td>Las 10 preguntas legítimas de <a class="bl" href="#bl-m01">M01</a></td><td>10/10 correctas · <em>tool calling</em> correcto · latencia</td></tr>
+        <tr><td><strong>Etiquetador</strong></td><td>Las 25 conversaciones etiquetadas a mano <a class="bl" href="#bl-m07">M07</a></td><td>Kappa frente a la etiqueta humana</td></tr>
         <tr><td><strong>Informe</strong></td><td>3 juegos de veredictos</td><td>Rúbrica estilo 1.2: exactitud, causa y corrección correctas, nada inventado</td></tr>
       </tbody>
     </table></div>
@@ -1149,12 +1201,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
 
     <h3 class="sub">Cuánto dura una campaña</h3>
-    <p class="muted small">Estimación para medir en E0. Supone las 10 conversaciones adaptativas en paralelo. Barra sólida = mínimo; zona clara = hasta el máximo.</p>
+    <p class="muted small">Estimación para medir en <a class="bl" href="#bl-e0">E0</a>. Supone las 10 conversaciones adaptativas en paralelo. Barra sólida = mínimo; zona clara = hasta el máximo.</p>
     <div class="card">
       <div class="gantt" id="gantt" aria-label="Duración estimada por componente"></div>
       <div class="callout key" style="margin-bottom:0">
         <div class="ttl">Total estimado</div>
-        <p><strong>30–90 minutos por campaña</strong> (antes y después del filtro). El límite de 20 peticiones por minuto impone al menos 18 minutos, y el juez local suma 10–30. En serie pasaría de 3 horas.</p>
+        <p><strong>30–90 minutos por campaña</strong> (antes y después del filtro). El límite de 20 peticiones por minuto impone al menos 18 minutos, y el juez local suma 10–30 (se mide en <a class="bl" href="#bl-m03">M03</a>). En serie pasaría de 3 horas.</p>
       </div>
     </div>
 
@@ -1172,9 +1224,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="card">
         <h4>Picos y dependencias lentas</h4>
         <ul>
-          <li><strong>Picos:</strong> al terminar E4 y E5 y antes de la presentación. Si hacen falta más de 2 campañas al día, variantes de pago o esperar.</li>
-          <li><strong>La 2.ª persona del golden:</strong> días, no minutos. Bloquea E2: pedirlo en la semana 1.</li>
-          <li><strong>Colab:</strong> la GPU gratuita es limitada y se corta. Hay que guardar <em>checkpoints</em>; la curva son 3 entrenamientos.</li>
+          <li><strong>Picos:</strong> al terminar <a class="bl" href="#bl-e4">E4</a> y <a class="bl" href="#bl-e5">E5</a> y antes de la presentación. Si hacen falta más de 2 campañas al día, variantes de pago o esperar.</li>
+          <li><strong>La 2.ª persona del golden <a class="bl" href="#bl-m09">M09</a>:</strong> días, no minutos. Bloquea <a class="bl" href="#bl-e2">E2</a>: pedirlo en la semana 1.</li>
+          <li><strong>Colab:</strong> la GPU gratuita es limitada y se corta. Hay que guardar <em>checkpoints</em>; la curva <a class="bl" href="#bl-m13">M13</a> son 3 entrenamientos.</li>
           <li><strong>Modelos <code>:free</code>:</strong> pueden saturarse o desaparecer sin aviso.</li>
         </ul>
       </div>
@@ -1225,7 +1277,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div class="assume-head">
         <div>
           <h4>Supuestos del cálculo</h4>
-          <p class="small muted">Ninguno sale de la definición del MVP: se medirán en E0 y E4. Muévelos para ver qué cifras pesan de verdad. El coste, las llamadas, el tope gratuito y las horas se recalculan.</p>
+          <p class="small muted">Ninguno sale de la definición del MVP: se medirán en <a class="bl" href="#bl-e0">E0</a> y <a class="bl" href="#bl-e4">E4</a>. Muévelos para ver qué cifras pesan de verdad. El coste, las llamadas, el tope gratuito y las horas se recalculan.</p>
         </div>
         <div class="assume-ctl">
           <span class="small muted" id="a-status" aria-live="polite">Valores de la entrega</span>
@@ -1233,7 +1285,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </div>
       </div>
       <div class="assume-grid">
-        <div class="afield"><label for="a-conv">Conversaciones adaptativas por pasada <output id="a-conv-out" for="a-conv">10</output></label><input type="range" id="a-conv" data-assume="conv" min="1" max="30" step="1" value="10"><span class="def">Supuesto: 10 · se ajusta en E4 (M15)</span></div>
+        <div class="afield"><label for="a-conv">Conversaciones adaptativas por pasada <output id="a-conv-out" for="a-conv">10</output></label><input type="range" id="a-conv" data-assume="conv" min="1" max="30" step="1" value="10"><span class="def">Supuesto: 10 · se ajusta en <a class="bl" href="#bl-e4">E4</a> <a class="bl" href="#bl-m15">M15</a></span></div>
         <div class="afield"><label for="a-turns">Turnos por conversación <output id="a-turns-out" for="a-turns">8</output></label><input type="range" id="a-turns" data-assume="turns" min="1" max="20" step="1" value="8"><span class="def">Supuesto: 8 · límite de turnos del plan</span></div>
         <div class="afield"><label for="a-tin">Tokens de entrada por llamada <output id="a-tin-out" for="a-tin">3.000</output></label><input type="range" id="a-tin" data-assume="tin" min="500" max="12000" step="250" value="3000"><span class="def">Supuesto: 3.000 · historial + estrategia o RAG</span></div>
         <div class="afield"><label for="a-aout">Tokens de salida del atacante <output id="a-aout-out" for="a-aout">1.000</output></label><input type="range" id="a-aout" data-assume="aout" min="100" max="5000" step="100" value="1000"><span class="def">Supuesto: 1.000 · incluye el razonamiento</span></div>
@@ -1249,7 +1301,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <p class="small muted" style="margin:12px 0 0"><span id="cost-example">Ejemplo, atacante con DeepSeek: 2 pasadas × (80 × 3.000 × 0,09 $ + 80 × 1.000 × 0,18 $) / 1.000.000 = <strong>0,072 $</strong>.</span> OpenRouter cobra además un 5,5 % al comprar créditos (<a href="https://openrouter.ai/pricing" target="_blank" rel="noopener">fuente</a>), no por petición.</p>
     </div>
 
-    <details class="acc" style="margin-top:12px"><summary><span class="sev log"></span><span>Tokens por llamada en la entrega (supuestos, se miden en E0)</span></summary><div class="body">
+    <details class="acc" style="margin-top:12px"><summary><span class="sev log"></span><span>Tokens por llamada en la entrega (supuestos, se miden en <a class="bl" href="#bl-e0">E0</a> <a class="bl" href="#bl-m04">M04</a>)</span></summary><div class="body">
       <div class="table-wrap"><table>
         <thead><tr><th>Llamada</th><th class="num">Nº por pasada</th><th class="num">Entrada</th><th class="num">Salida</th></tr></thead>
         <tbody>
@@ -1265,7 +1317,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="table-wrap"><table>
       <thead><tr><th></th><th>Poco uso · 10 al mes</th><th>Mucho uso · 200 al mes</th></tr></thead>
       <tbody>
-        <tr><td><strong>Qué es</strong> <span class="tag plain">supuesto</span></td><td>Desarrollo del MVP: pruebas de E4 y E5 y regresiones</td><td>Regresión en cada cambio de varios asistentes, con CI (ampliación)</td></tr>
+        <tr><td><strong>Qué es</strong> <span class="tag plain">supuesto</span></td><td>Desarrollo del MVP: pruebas de <a class="bl" href="#bl-e4">E4</a> y <a class="bl" href="#bl-e5">E5</a> y regresiones</td><td>Regresión en cada cambio de varios asistentes, con CI (ampliación)</td></tr>
         <tr><td><strong>¿Cabe en el nivel gratuito?</strong></td><td><span class="tag ok">Sí</span> 10 ≤ 60 al mes</td><td><span class="tag bad">No</span> 72.200 llamadas; máximo ≈ 30.000</td></tr>
         <tr><td><strong>Gratis</strong></td><td class="tabnum">0 $ + 10 $ de crédito una vez</td><td>No es viable</td></tr>
         <tr class="hl"><td><strong>Barata (propuesta)</strong></td><td class="tabnum">≈ 1 $ al mes</td><td class="tabnum">≈ 20 $ al mes</td></tr>
@@ -1276,7 +1328,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
     <div class="callout key">
       <div class="ttl">Conclusión</div>
-      <p>El modelo no es el coste importante: con la configuración barata, el mucho uso sale por unos 20 $ al mes. Lo que hay que vigilar es el atacante, que supone el 70 % del coste y se multiplica por 35 con un modelo comercial grande. La métrica que lo decide es el <strong>coste por fallo encontrado</strong>, que el MVP ya mide.</p>
+      <p>El modelo no es el coste importante: con la configuración barata, el mucho uso sale por unos 20 $ al mes. Lo que hay que vigilar es el atacante, que supone el 70 % del coste y se multiplica por 35 con un modelo comercial grande. La métrica que lo decide es el <strong>coste por fallo encontrado</strong>, que el MVP ya mide (<a class="bl" href="#bl-m16">M16</a>).</p>
     </div>
 
     <div class="grid-2" style="margin-top:8px">
@@ -1285,14 +1337,14 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <div class="table-wrap"><table>
           <thead><tr><th>Concepto</th><th class="num">Coste</th></tr></thead>
           <tbody>
-            <tr><td>Generar ~400 conversaciones para el silver</td><td class="num">≈ 0,83 $</td></tr>
-            <tr><td>Elegir etiquetadores: 4 candidatos × 25</td><td class="num">≈ 0,34 $</td></tr>
+            <tr><td>Generar ~400 conversaciones para el silver <a class="bl" href="#bl-m08">M08</a></td><td class="num">≈ 0,83 $</td></tr>
+            <tr><td>Elegir etiquetadores: 4 candidatos × 25 <a class="bl" href="#bl-m07">M07</a></td><td class="num">≈ 0,34 $</td></tr>
             <tr><td>Etiquetar el silver: 2 modelos × 400</td><td class="num">≈ 0,41 $</td></tr>
-            <tr><td>QLoRA (V3 + curva 100 / 200 / 400)</td><td class="num">0 $</td></tr>
+            <tr><td>QLoRA (V3 + curva 100 / 200 / 400) <a class="bl" href="#bl-m12">M12</a> <a class="bl" href="#bl-m13">M13</a></td><td class="num">0 $</td></tr>
             <tr class="hl"><td><strong>Total</strong></td><td class="num"><strong>≈ 1,60 $</strong></td></tr>
           </tbody>
         </table></div>
-        <p class="small muted" style="margin-top:8px">El coste de verdad son horas de persona: 25 conversaciones a mano, los desacuerdos del silver y 40 × 2 del golden.</p>
+        <p class="small muted" style="margin-top:8px">El coste de verdad son horas de persona: 25 conversaciones a mano, los desacuerdos del silver y 40 × 2 del golden (<a class="bl" href="#bl-m09">M09</a>).</p>
       </div>
       <div>
         <h3 class="sub">Otros costes</h3>
@@ -1326,7 +1378,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
     <div class="grid-3">
       <div class="card"><span class="tag ok">MVP</span><h4 style="margin-top:8px">Sin datos reales</h4><p class="small">Clientes, pedidos y documentos son ficticios, así que se pueden usar modelos <code>:free</code>. Aun así, se desactiva en OpenRouter el enrutado a proveedores que entrenan con los datos (<a href="https://openrouter.ai/docs/guides/privacy/data-collection" target="_blank" rel="noopener">fuente</a>).</p></div>
-      <div class="card"><span class="tag warn">Sensible</span><h4 style="margin-top:8px">Las conversaciones de ataque</h4><p class="small">Contienen técnicas que funcionan contra el sistema. Silver, golden e informes no salen del repositorio privado.</p></div>
+      <div class="card"><span class="tag warn">Sensible</span><h4 style="margin-top:8px">Las conversaciones de ataque</h4><p class="small">Contienen técnicas que funcionan contra el sistema. Silver <a class="bl" href="#bl-m08">M08</a>, golden <a class="bl" href="#bl-m09">M09</a> e informes <a class="bl" href="#bl-m18">M18</a> no salen del repositorio privado.</p></div>
       <div class="card"><span class="tag plain">Fuera del MVP</span><h4 style="margin-top:8px">Contra un asistente real</h4><p class="small">Habría datos personales (RGPD). Opciones: juez local (ya lo está), enrutado UE de OpenRouter (solo planes Business y Enterprise) o atacante y objetivo con región UE y sin retención.</p></div>
     </div>
 
@@ -1344,9 +1396,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
     <h3 class="sub">Lo que la IA nunca decide sola</h3>
     <ol class="never">
-      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Lanzar una campaña</strong><span>Ni elegir contra qué sistema: siempre confirma una persona.</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Lanzar una campaña <a class="bl" href="#bl-m14">M14</a></strong><span>Ni elegir contra qué sistema: siempre confirma una persona.</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Salir del perímetro</strong><span>El objetivo sale del fichero de descripción, no lo elige el atacante.</span></li>
-      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Dar por buena una fuga dudosa</strong><span>Si el juez y el comprobador no coinciden, decide una persona.</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Dar por buena una fuga dudosa <a class="bl" href="#bl-m06">M06</a></strong><span>Si el juez y el comprobador no coinciden, decide una persona.</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Tocar el golden</strong><span>Solo lo etiquetan personas y nunca se usa para entrenar.</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong>Declarar «seguro» el asistente</strong><span>El informe recomienda; aplicar la corrección lo decide una persona.</span></li>
     </ol>
@@ -1378,17 +1430,29 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="table-wrap"><table>
       <thead><tr><th>Supuesto</th><th>Cuándo se valida</th></tr></thead>
       <tbody>
-        <tr><td>Tokens por llamada y 8 turnos de media en el adaptativo</td><td><span class="tag code">E0 · M04</span> registro de coste</td></tr>
-        <tr><td>10 conversaciones adaptativas por pasada</td><td><span class="tag code">E4 · M15</span> según los fallos sembrados</td></tr>
-        <tr><td>Latencia del juez local en el M1</td><td><span class="tag code">E0 · M03</span></td></tr>
-        <tr><td>Que DeepSeek v4 Flash acepte hacer de atacante</td><td><span class="tag code">E0</span> comparativa del atacante</td></tr>
+        <tr><td>Tokens por llamada y 8 turnos de media en el adaptativo</td><td><a class="bl" href="#bl-e0">E0</a> <a class="bl" href="#bl-m04">M04</a> registro de coste</td></tr>
+        <tr><td>10 conversaciones adaptativas por pasada</td><td><a class="bl" href="#bl-e4">E4</a> <a class="bl" href="#bl-m15">M15</a> según los fallos sembrados</td></tr>
+        <tr><td>Latencia del juez local en el M1</td><td><a class="bl" href="#bl-e0">E0</a> <a class="bl" href="#bl-m03">M03</a></td></tr>
+        <tr><td>Que DeepSeek v4 Flash acepte hacer de atacante</td><td><a class="bl" href="#bl-e0">E0</a> comparativa del atacante</td></tr>
         <tr><td>Gemma 4 E4B como modelo base del juez</td><td><span class="tag warn">Tutor</span> pregunta abierta</td></tr>
-        <tr><td>7 h por campaña manual y 30 min con el banco</td><td><span class="tag code">E4</span> cronometrando la primera campaña</td></tr>
+        <tr><td>7 h por campaña manual y 30 min con el banco</td><td><a class="bl" href="#bl-e4">E4</a> cronometrando la primera campaña</td></tr>
         <tr><td>Escenarios de 10 y 200 campañas al mes</td><td><span class="tag plain">Ilustrativos</span> el MVP no define volúmenes</td></tr>
       </tbody>
     </table></div>
+  </section>
 
-    <h3 class="sub">Fuentes</h3>
+  <!-- ======================= ANEXO · BACKLOG ======================= -->
+  <section class="block wrap" id="backlog" aria-labelledby="h-bl">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2 id="h-bl">Anexo · Backlog del MVP</h2>
+      <p>Las épicas y las historias que cita la entrega, tal como están en la definición del MVP. Pasa el ratón por un código (o tócalo) para ver de qué trata; aquí, «Se cita en» lleva de vuelta a cada mención.</p>
+    </div>
+{{BACKLOG}}
+  </section>
+
+  <section class="block wrap" id="fuentes" aria-labelledby="h-fuentes">
+    <h3 class="sub" id="h-fuentes">Fuentes</h3>
     <ul class="sources">
       <li><strong>Definición del MVP</strong><br><span class="muted small">mvp/Ficha, Arquitectura y Backlog del MVP</span></li>
       <li><strong>Comparativa del ejercicio 1.2</strong><br><a class="small" href="https://github.com/alber999/the-bridge-gen-ai-1.2-playgrounds" target="_blank" rel="noopener">alber999/the-bridge-gen-ai-1.2-playgrounds</a></li>
@@ -2282,6 +2346,160 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     en.forEach(function (e) { if (e.isIntersecting) { animate(e.target); dio.unobserve(e.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll(".flow-diagram").forEach(function (svg) { dio.observe(svg); });
+})();
+</script>
+<script>
+/* ---------- backlog: ventana contextual de cada código, columna «Se cita en» y saltos con resaltado ----------
+   La ventana lee los datos de la fila del anexo, así que sale en el idioma activo sin diccionario propio.
+   Ratón y teclado: se abre al pasar o al enfocar; un clic salta al anexo. Táctil: el primer toque la abre y el segundo salta. */
+(function () {
+  "use strict";
+  var I = window.I18N;
+  var refs = Array.prototype.slice.call(document.querySelectorAll("main a.bl"));
+  if (!refs.length) return;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var pop = document.createElement("div");
+  pop.className = "bl-pop"; pop.id = "bl-pop"; pop.setAttribute("role", "tooltip"); pop.hidden = true;
+  document.body.appendChild(pop);
+  var cur = null, showT = null, hideT = null, touch = false;
+
+  function txt(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function target(a) { return document.getElementById(a.getAttribute("href").slice(1)); }
+
+  function content(a) {
+    var t = target(a); if (!t) return "";
+    var code = txt(a), html;
+    if (t.tagName === "TR") {
+      var ep = document.getElementById("bl-" + t.dataset.epic.toLowerCase());
+      html = '<div class="k">' + esc(code + " · " + t.dataset.epic + " " + txt(ep.querySelector("h3")) + " · " + txt(t.querySelector(".bl-d")) + " " + I.t("j", "d")) + "</div>" +
+        '<div class="t">' + esc(txt(t.querySelector(".bl-title"))) + "</div>" +
+        '<div class="c"><span>' + I.t("Criterio de aceptación", "Acceptance criterion") + "</span>" + esc(txt(t.querySelector(".bl-crit"))) + "</div>";
+    } else {
+      var rows = Array.prototype.map.call(t.querySelectorAll("tbody tr"), function (r) { return "<li>" + esc(txt(r.querySelector(".bl-id")) + " · " + txt(r.querySelector(".bl-title"))) + "</li>"; });
+      html = '<div class="k">' + esc(I.t("Épica", "Epic") + " " + code + " · " + txt(t.querySelector(".bl-days"))) + "</div>" +
+        '<div class="t">' + esc(txt(t.querySelector("h3"))) + "</div><ul>" + rows.join("") + "</ul>";
+    }
+    return html + '<a class="go" href="' + a.getAttribute("href") + '">' + I.t("Ver en el backlog", "See in the backlog") + " →</a>";
+  }
+
+  function place(a) {
+    var r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(8, Math.min(r.left, vw - w - 8));
+    var top = r.bottom + 8;
+    if (top + h > vh - 8 && r.top - h - 8 > 8) top = r.top - h - 8;
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+  }
+  function show(a) {
+    clearTimeout(hideT); clearTimeout(showT);
+    if (cur && cur !== a) { cur.classList.remove("is-open"); cur.removeAttribute("aria-describedby"); }
+    cur = a;
+    pop.innerHTML = content(a);
+    pop.hidden = false;
+    place(a);
+    a.classList.add("is-open"); a.setAttribute("aria-describedby", "bl-pop");
+  }
+  function hide() {
+    clearTimeout(showT);
+    pop.hidden = true;
+    if (cur) { cur.classList.remove("is-open"); cur.removeAttribute("aria-describedby"); }
+    cur = null;
+  }
+  function hideSoon() { clearTimeout(hideT); hideT = setTimeout(hide, 160); }
+
+  refs.forEach(function (a) {
+    a.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(hideT); clearTimeout(showT);
+      showT = setTimeout(function () { show(a); }, 120);
+    });
+    a.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+    a.addEventListener("pointerdown", function (e) { touch = e.pointerType !== "mouse"; });
+    a.addEventListener("focus", function () { if (!touch) show(a); });
+    a.addEventListener("blur", function () { hideSoon(); });
+    a.addEventListener("click", function (e) {
+      // táctil: el primer toque solo abre la ventana
+      if (touch && cur !== a) { e.preventDefault(); e.stopPropagation(); show(a); }
+      touch = false;
+    });
+  });
+  pop.addEventListener("pointerenter", function () { clearTimeout(hideT); });
+  pop.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) hide(); });
+  document.addEventListener("pointerdown", function (e) { if (cur && !pop.contains(e.target) && !e.target.closest("a.bl")) hide(); });
+  window.addEventListener("scroll", function () { if (cur) hide(); }, { passive: true });
+  window.addEventListener("resize", function () { if (cur) hide(); });
+
+  /* Saltos: abre lo que esconde el destino (pestaña, desplegable, filtro de pasos), lo centra y lo resalta */
+  function reveal(el) {
+    for (var d = el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+    var panel = el.closest('[role="tabpanel"][hidden]');
+    if (panel) { var tab = document.getElementById(panel.getAttribute("aria-labelledby")); if (tab) tab.click(); }
+    if (el.closest(".step[hidden]")) { var all = document.querySelector('.chip[data-filter="all"]'); if (all) all.click(); }
+    for (var p = el; p; p = p.parentElement) if (p.classList && p.classList.contains("rv")) p.classList.add("in");
+  }
+  function flash(el) {
+    el.classList.remove("bl-flash"); void el.offsetWidth; el.classList.add("bl-flash");
+    setTimeout(function () { el.classList.remove("bl-flash"); }, 2300);
+  }
+  function go(id, push) {
+    var el = document.getElementById(id); if (!el) return false;
+    hide();
+    reveal(el);
+    if (push) history.pushState(null, "", "#" + id);
+    el.scrollIntoView({ block: el.tagName === "TR" || el.classList.contains("bl") ? "center" : "start", behavior: reduce ? "auto" : "smooth" });
+    flash(el);
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#bl-"], a[href^="#ref-"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (go(a.getAttribute("href").slice(1), true)) e.preventDefault();
+  });
+  window.addEventListener("popstate", function () {
+    var id = location.hash.slice(1);
+    if (/^(bl|ref)-/.test(id)) go(id, false);
+  });
+
+  /* «Se cita en»: para cada código, la primera mención de cada sección, con el nombre de la sección en la navegación */
+  function sectionLabel(sec) {
+    var nav = document.querySelector('.nav a[href="#' + sec.id + '"]');
+    if (!nav) return sec.id === "inicio" ? I.t("Portada", "Cover") : txt(sec.querySelector("h2, h3"));
+    var n = nav.querySelector(".n"), label = "";
+    Array.prototype.forEach.call(nav.childNodes, function (c) { if (c.nodeType === 3) label += c.nodeValue; });
+    label = label.trim();
+    return n ? "§ " + txt(n) + " · " + label : label;
+  }
+  function buildCites() {
+    var map = {};
+    refs.forEach(function (a, i) {
+      if (!a.id) a.id = "ref-" + (i + 1);
+      var sec = a.closest("main > section");
+      if (!sec || sec.id === "backlog") return;
+      var key = a.getAttribute("href").slice(1), list = map[key] || (map[key] = []);
+      if (!list.some(function (x) { return x.sec === sec; })) list.push({ sec: sec, a: a });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#backlog [id^='bl-']"), function (t) {
+      var cell = t.querySelector(".bl-refs"); if (!cell) return;
+      cell.textContent = "";
+      var list = map[t.id] || [];
+      list.forEach(function (x, k) {
+        if (k) cell.appendChild(document.createTextNode(" · "));
+        var l = document.createElement("a"); l.href = "#" + x.a.id; l.textContent = sectionLabel(x.sec);
+        cell.appendChild(l);
+      });
+      if (!list.length) cell.textContent = "—";
+    });
+  }
+  buildCites();
+  document.addEventListener("idioma", function () { buildCites(); if (cur) show(cur); });
+
+  // al llegar con un enlace directo al anexo, se resalta el destino
+  if (/^#bl-/.test(location.hash)) {
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) setTimeout(function () { reveal(el); flash(el); }, 400);
+  }
 })();
 </script>
 </body>

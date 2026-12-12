@@ -29,7 +29,7 @@ Planificación de principio a fin del MVP del Capstone, el **banco de pruebas mu
 | `diagramas/*.svg`               | Exportación de los diagramas a imagen                                              |
 | `diagramas/*.en.*`              | Los mismos diagramas en inglés                                                     |
 | `img/`                          | Capturas de la página para este README                                             |
-| `scripts/diagramas.py`          | Genera los `.drawio`, los `.svg` y `entrega.html` desde una sola especificación    |
+| `scripts/diagramas.py`          | Genera los `.drawio`, los `.svg` y `entrega.html` desde una sola especificación, y el anexo del backlog en los dos formatos a partir de `mvp/Backlog del MVP.md` |
 | `scripts/plantilla_entrega.html` | Plantilla de `entrega.html`                                                        |
 | `scripts/traduccion_en.json`    | Traducción al inglés de la página y de los diagramas                               |
 | `enunciado/`                    | Enunciado del ejercicio                                                            |
@@ -42,5 +42,7 @@ python3 scripts/diagramas.py
 ```
 
 Si se cambia o se añade un texto en la plantilla o en los diagramas, hay que añadir su traducción en `scripts/traduccion_en.json`. El script avisa de los textos de la plantilla que no la tienen, y se para si falta la de un texto de los diagramas.
+
+El anexo del backlog de `entrega.md` (entre las marcas `<!-- backlog:… -->`) lo rehace el script: no se edita a mano. Para citar una épica o historia en `entrega.md` basta con escribir `[M03](#m03)`; el script le pone el título que se ve al pasar el ratón. En la plantilla, la cita es `<a class="bl" href="#bl-m03">M03</a>`.
 
 Los precios se consultaron el 10/12/2026 en las fuentes oficiales citadas en la entrega. La comparativa de modelos de partida es la del [ejercicio 1.2](https://github.com/alber999/the-bridge-gen-ai-1.2-playgrounds).

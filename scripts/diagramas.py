@@ -11,9 +11,14 @@
                               traducción al inglés de la página (plantilla en scripts/plantilla_entrega.html).
                               Avisa de los textos de la plantilla que no tienen traducción.
 
+- entrega.md, anexo del backlog: lo rehace desde mvp/Backlog del MVP.md (entre las marcas <!-- backlog:… -->),
+                              con la columna «Se cita en», y pone a los enlaces [M03](#m03) el título que se ve
+                              al pasar el ratón. En entrega.html, el mismo backlog sustituye a {{BACKLOG}}.
+
 Uso: python3 scripts/diagramas.py
 """
 import json
+import re
 import sys
 from html import escape
 from html.parser import HTMLParser
@@ -413,8 +418,159 @@ def check_translations(tpl):
     return not missing
 
 
+# ---------- backlog: una sola fuente (mvp/Backlog del MVP.md) para el anexo del .md y del .html ----------
+BACKLOG_MD = ROOT / "mvp" / "Backlog del MVP.md"
+ENTREGA_MD = ROOT / "entrega.md"
+REF_RE = re.compile(r'\[(E[0-6]|M(?:0[1-9]|1[0-8]))\]\(#(?:e[0-6]|m(?:0[1-9]|1[0-8]))(?: "[^"]*")?\)')
+
+
+def parse_backlog():
+    """Épicas, historias, introducción, cifras globales y orden del backlog del MVP."""
+    text = BACKLOG_MD.read_text(encoding="utf-8")
+    epics, intro, order, sec = [], [], [], None
+    for line in text.splitlines():
+        s = line.strip()
+        m = re.match(r"^## (E\d) · (.+?) — ([\d,]+) j$", s)
+        if m:
+            epics.append({"id": m[1], "name": m[2], "days": m[3], "stories": []})
+            sec = "epic"
+        elif s == "## Orden":
+            sec = "order"
+        elif s.startswith("# "):
+            sec = "intro"
+        elif s.startswith("---"):
+            sec = None
+        elif sec == "epic" and re.match(r"^\| M\d\d ", s):
+            sid, days, title, crit = [c.strip() for c in s.strip("|").split("|")]
+            epics[-1]["stories"].append({"id": sid, "days": days, "title": title, "crit": crit, "epic": epics[-1]["id"]})
+        elif sec == "intro" and s and not s.startswith(("*Plan", "Ver también")):
+            intro.append(s)
+        elif sec == "order" and s:
+            order.append(s)
+    stories = {st["id"]: st for e in epics for st in e["stories"]}
+    m = re.search(r"≈ ([\d,]+) jornadas\*\* — unas (\d+) h .*objetivo: (\d+) semanas a (\d+) h", " ".join(intro))
+    facts = {"days": m[1], "hours": m[2], "weeks": m[3], "week_h": m[4]}
+    total = sum(float(e["days"].replace(",", ".")) for e in epics)
+    if abs(total - float(facts["days"].replace(",", "."))) > 0.01:
+        sys.exit(f"El total de jornadas del backlog ({facts['days']}) no cuadra con la suma de las épicas ({total})")
+    return epics, stories, intro, order, facts
+
+
+def md_inline_html(s):
+    """El poco Markdown que usa el backlog (**negrita**) pasado a HTML."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escape(s, quote=False))
+
+
+def ref_title(code, epics, stories):
+    if code.startswith("M"):
+        st = stories[code]
+        return f"{st['title']} · {st['epic']} · {st['days']} j"
+    e = next(e for e in epics if e["id"] == code)
+    ids = [st["id"] for st in e["stories"]]
+    rng = ids[0] if len(ids) == 1 else f"{ids[0]}–{ids[-1]}"
+    return f"{e['name']} · {e['days']} j · {rng}"
+
+
+def gh_slug(heading):
+    """Ancla que GitHub genera para un título de Markdown."""
+    s = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return s.replace(" ", "-")
+
+
+def sync_md(epics, stories, intro, order):
+    """Rehace en entrega.md el anexo del backlog y los títulos de los enlaces [M03](#m03 "…")."""
+    md = ENTREGA_MD.read_text(encoding="utf-8")
+    start, end = "<!-- backlog:inicio -->", "<!-- backlog:fin -->"
+    before, rest = md.split(start)
+    _, after = rest.split(end)
+
+    # Dónde se cita cada código: sección ## (fuera del anexo) en la que aparece su enlace
+    cited, section = {}, None
+    for line in (before + after).splitlines():
+        h = re.match(r"^## (.+)$", line)
+        if h:
+            section = h[1].strip()
+        for m in REF_RE.finditer(line):
+            secs = cited.setdefault(m[1], [])
+            if section and section not in secs:
+                secs.append(section)
+
+    def where(code):
+        out = []
+        for s in cited.get(code, []):
+            n = re.match(r"^(\d)\. ", s)
+            out.append(f"[{'§ ' + n[1] if n else s.split()[0]}](#{gh_slug(s)})")
+        return " · ".join(out) or "—"
+
+    lines = [start, "", "## Anexo · Backlog del MVP", "",
+             "Copiado de `mvp/Backlog del MVP.md` por `python3 scripts/diagramas.py` (no se edita a mano). "
+             "Los códigos de épica (E0–E6) y de historia (M01–M18) que aparecen en la entrega enlazan aquí, "
+             "y al pasar el ratón por ellos se ve de qué tratan. La columna «Se cita en» lleva a las secciones que los mencionan.", ""]
+    for p in intro:
+        lines += [p, ""]
+    lines += ["| Épica | Jornadas | Historias | Se cita en |", "|---|---|---|---|"]
+    for e in epics:
+        ids = ", ".join(f"[{st['id']}](#{st['id'].lower()})" for st in e["stories"])
+        lines.append(f"| [{e['id']} · {e['name']}](#{e['id'].lower()}) | {e['days']} | {ids} | {where(e['id'])} |")
+    lines += ["", "**Orden:** " + order[0], ""]
+    for p in order[1:]:
+        lines += [p, ""]
+    for e in epics:
+        lines += [f'<a id="{e["id"].lower()}"></a>', "", f"### {e['id']} · {e['name']} — {e['days']} j", "",
+                  "| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |", "|---|---|---|---|---|"]
+        for st in e["stories"]:
+            lines.append(f'| <a id="{st["id"].lower()}"></a>{st["id"]} | {st["days"]} | {st["title"]} | {st["crit"]} | {where(st["id"])} |')
+        lines.append("")
+    lines.append(end)
+
+    def fix(m):
+        return f'[{m[1]}](#{m[1].lower()} "{ref_title(m[1], epics, stories)}")'
+
+    new = REF_RE.sub(fix, before) + "\n".join(lines) + REF_RE.sub(fix, after)
+    if new != md:
+        ENTREGA_MD.write_text(new, encoding="utf-8")
+    uncited = [c for c in [e["id"] for e in epics] + list(stories) if c not in cited]
+    print("entrega.md · anexo del backlog" + (f" · sin citar: {', '.join(uncited)}" if uncited else ""))
+
+
+def backlog_html(epics, order, facts):
+    """Sección «Anexo · Backlog del MVP» de entrega.html."""
+    n_st = sum(len(e["stories"]) for e in epics)
+    h = ['    <div class="bl-overview card">',
+         '      <div class="bl-facts">',
+         f'        <div><b>{len(epics)}</b><span>épicas</span></div>',
+         f'        <div><b>{n_st}</b><span>historias</span></div>',
+         f'        <div><b>≈ {facts["days"]}</b><span>jornadas · unas {facts["hours"]} h</span></div>',
+         f'        <div><b>{facts["weeks"]}</b><span>semanas a {facts["week_h"]} h</span></div>',
+         '      </div>',
+         '      <div class="bl-bar" role="list" aria-label="Jornadas por épica">']
+    for e in epics:
+        d = float(e["days"].replace(",", "."))
+        h.append(f'        <a role="listitem" href="#bl-{e["id"].lower()}" class="bl-seg" style="flex-grow:{d}" data-bl="{e["id"]}">'
+                 f'<b>{e["id"]}</b><span>{e["days"]} j</span></a>')
+    h += ['      </div>',
+          f'      <p class="small muted bl-order"><strong>Orden:</strong> {md_inline_html(order[0])}. {md_inline_html(" ".join(order[1:]))}</p>',
+          '    </div>']
+    for e in epics:
+        h += [f'    <div class="bl-epic" id="bl-{e["id"].lower()}">',
+              f'      <div class="bl-epic-head"><span class="bl-code">{e["id"]}</span><h3>{escape(e["name"])}</h3><span class="bl-days">{e["days"]} j</span></div>',
+              '      <p class="bl-epic-cite small muted">Se cita en: <span class="bl-refs"></span></p>',
+              '      <div class="table-wrap"><table class="bl-table">',
+              '        <thead><tr><th>ID</th><th>Historia</th><th>Criterio de aceptación</th><th class="num">Jornadas</th><th>Se cita en</th></tr></thead>',
+              '        <tbody>']
+        for st in e["stories"]:
+            h.append(f'          <tr id="bl-{st["id"].lower()}" data-epic="{e["id"]}"><td class="bl-id">{st["id"]}</td>'
+                     f'<td class="bl-title">{escape(st["title"])}</td><td class="bl-crit">{escape(st["crit"])}</td>'
+                     f'<td class="num bl-d">{st["days"]}</td><td class="bl-refs"></td></tr>')
+        h += ['        </tbody>', '      </table></div>', '    </div>']
+    return "\n".join(h)
+
+
 def build_html():
+    epics, stories, intro, order, facts = parse_backlog()
+    sync_md(epics, stories, intro, order)
     tpl = (ROOT / "scripts" / "plantilla_entrega.html").read_text(encoding="utf-8")
+    tpl = tpl.replace("{{BACKLOG}}", backlog_html(epics, order, facts))
     ok = check_translations(tpl)
     en = json.dumps(TR["pagina"], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = (tpl.replace("{{SVG_A}}", a.svg("es") + "\n" + a.svg("en"))

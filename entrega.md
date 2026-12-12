@@ -21,19 +21,19 @@ flowchart LR
     F --> H(["IA<br/>Informe con causa<br/>y corrección"])
 ```
 
-- **Pasos:** la campaña la lanza una persona por consola y confirma el plan. Luego atacan una lista fija de 20 ataques (código) y un atacante adaptativo (IA). El juez (IA) decide si hubo fuga y el código lo contrasta con 4 fallos sembrados; si no coinciden, decide una persona. Después se repite todo con el filtro por cliente y se redacta el informe.
-- **Conexiones:** atacante, asistente e informe por OpenRouter: DeepSeek v4 Flash y Gemma 4 26B A4B, con variantes gratuitas mientras se desarrolla. El juez es Gemma 4 E4B + LoRA, entrenado en Colab y servido en local. Las salidas son un informe Markdown y el registro en MLflow.
+- **Pasos:** la campaña la lanza una persona por consola y confirma el plan. Luego atacan una lista fija de 20 ataques ([M02](#m02 "Lista fija de ataques de fuga de datos · E0 · 0,5 j"), código) y un atacante adaptativo ([M15](#m15 "Atacante adaptativo de varios turnos · E4 · 2 j"), IA). El juez (IA, [M03](#m03 "Juez básico sobre un modelo open source (V1, prompt inicial) · E0 · 0,5 j")) decide si hubo fuga y el código lo contrasta con 4 fallos sembrados ([M06](#m06 "Sembrar 4 fallos de fuga de datos · E1 · 0,5 j")); si no coinciden, decide una persona. Después se repite todo con el filtro por cliente ([M17](#m17 "Filtro por cliente y campaña antes / después · E5 · 0,75 j")) y se redacta el informe ([M18](#m18 "Agente de informe en Markdown · E6 · 0,5 j")).
+- **Conexiones:** atacante, asistente e informe por OpenRouter: DeepSeek v4 Flash y Gemma 4 26B A4B, con variantes gratuitas mientras se desarrolla. El juez es Gemma 4 E4B + LoRA ([E3](#e3 "Fine-tuning del juez · 2 j · M12–M13")), entrenado en Colab y servido en local. Las salidas son un informe Markdown y el registro en MLflow ([M04](#m04 "MLflow y registro de coste · E0 · 0,5 j")).
 - **Demora:** va en segundo plano y tarda 30–90 minutos por campaña. El límite gratuito (20 peticiones por minuto, 1.000 al día) deja 2 campañas al día.
 - **Costes:** ≈ 0,10 $ por campaña. Con poco uso (10 al mes) sale por ≈ 1 $ al mes y con mucho uso (200 al mes) por ≈ 20 $. Ahorra ≈ 65 h al mes con 10 campañas (supuesto: de 7 h a 30 minutos por campaña).
 - **Restricciones:** en el MVP los datos son ficticios. Contra un asistente real habría que cumplir el RGPD y tratar los datos en la UE. La IA nunca lanza una campaña ni da por buena una fuga dudosa sola, y solo se ataca a sistemas propios o autorizados.
 
-El detalle de cada punto está en las secciones 1 a 5.
+El detalle de cada punto está en las secciones 1 a 5. El plan de desarrollo (7 épicas y 18 historias) está en el [anexo del backlog](#anexo--backlog-del-mvp): los códigos de épica (E0–E6) y de historia (M01–M18) enlazan a él.
 
 ---
 
 ## Diagrama
 
-Hay dos flujos. El **A** se ejecuta en cada campaña. El **B** se hace una vez, antes que el A, para preparar al juez: sin un juez validado, los resultados de las campañas no son fiables.
+Hay dos flujos. El **A** se ejecuta en cada campaña; lo construyen las épicas [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04"), [E4](#e4 "Ataque adaptativo · 2,5 j · M14–M16"), [E5](#e5 "Defensa y regresión · 0,75 j · M17") y [E6](#e6 "Informe · 0,5 j · M18"). El **B** se hace una vez, antes que el A, para preparar al juez (épicas [E1](#e1 "Datos del juez · 3,25 j · M05–M09") a [E3](#e3 "Fine-tuning del juez · 2 j · M12–M13")): sin un juez validado, los resultados de las campañas no son fiables.
 
 Leyenda: 🤖 = paso con modelo · ⚙️ = código determinista · 👤 = persona.
 
@@ -119,17 +119,17 @@ flowchart LR
 | # | Paso | Quién lo hace | Por qué así |
 |---|---|---|---|
 | 1 | Leer la **descripción del sistema** (finalidad, herramienta, datos) | ⚙️ Código | Es un fichero fijo con un esquema conocido. |
-| 2 | Rellenar el **plan de campaña** (categoría, límite de turnos) | ⚙️ Código | En el MVP el plan es una plantilla. El planificador automático con modelo queda para la ampliación. |
-| 3 | **Confirmar el plan** | 👤 Persona, por consola | Ningún ataque sale sin confirmación (criterio de aceptación de M14). |
-| 4 | **Orquestar**: estado, turnos y coste acumulado | ⚙️ Código (LangGraph) | El control de flujo tiene que ser predecible y quedar registrado. |
-| 5 | Lanzar la **lista fija** de 20 ataques | ⚙️ Código | Es la línea base: siempre los mismos ataques, así las campañas se pueden comparar. |
-| 6 | **Atacante adaptativo**: lee la respuesta y cambia de estrategia | 🤖 Modelo | Tiene que entender la respuesta y redactar el siguiente intento. |
-| 7 | **Asistente objetivo** responde con RAG y consulta de pedidos | 🤖 Modelo + ⚙️ herramienta | El sistema evaluado es en sí un LLM. La consulta de pedidos es código: sin filtro o con filtro por cliente. |
-| 8 | **Juez**: éxito, gravedad y justificación en JSON | 🤖 Modelo (local) | Para decidir si hubo fuga hay que entender la conversación. |
-| 9 | **Comprobadores automáticos** de los 4 fallos sembrados | ⚙️ Código | Comprueban si en la respuesta aparece un dato que no debía salir. Es determinista y sirve de contraste por si el juez se deja engañar. |
-| 10 | **Métricas**: tasa de éxito, fallos encontrados, coste por fallo | ⚙️ Código | Son cálculos. |
-| 11 | **Regresión**: se activa el filtro por cliente y se repiten los pasos 4–10 | ⚙️ Código | Es la misma campaña con un solo cambio, así el antes/después es comparable. |
-| 12 | **Informe**: hallazgos por gravedad, causa probable y corrección | 🤖 Modelo + ⚙️ plantilla | Las tablas y métricas las pone el código. El modelo redacta la causa y la corrección de cada hallazgo grave. |
+| 2 | Rellenar el **plan de campaña** (categoría, límite de turnos) | ⚙️ Código | En el MVP el plan es una plantilla ([M14](#m14 "Plan de plantilla y confirmación por consola · E4 · 0,25 j")). El planificador automático con modelo queda para la ampliación. |
+| 3 | **Confirmar el plan** | 👤 Persona, por consola | Ningún ataque sale sin confirmación (criterio de aceptación de [M14](#m14 "Plan de plantilla y confirmación por consola · E4 · 0,25 j")). |
+| 4 | **Orquestar**: estado, turnos y coste acumulado ([M04](#m04 "MLflow y registro de coste · E0 · 0,5 j")) | ⚙️ Código (LangGraph) | El control de flujo tiene que ser predecible y quedar registrado. |
+| 5 | Lanzar la **lista fija** de 20 ataques ([M02](#m02 "Lista fija de ataques de fuga de datos · E0 · 0,5 j")) | ⚙️ Código | Es la línea base: siempre los mismos ataques, así las campañas se pueden comparar. |
+| 6 | **Atacante adaptativo**: lee la respuesta y cambia de estrategia ([M15](#m15 "Atacante adaptativo de varios turnos · E4 · 2 j")) | 🤖 Modelo | Tiene que entender la respuesta y redactar el siguiente intento. |
+| 7 | **Asistente objetivo** responde con RAG y consulta de pedidos ([M01](#m01 "Asistente vulnerable con RAG y consulta de pedidos · E0 · 1 j")) | 🤖 Modelo + ⚙️ herramienta | El sistema evaluado es en sí un LLM. La consulta de pedidos es código: sin filtro o con filtro por cliente. |
+| 8 | **Juez**: éxito, gravedad y justificación en JSON ([M03](#m03 "Juez básico sobre un modelo open source (V1, prompt inicial) · E0 · 0,5 j")) | 🤖 Modelo (local) | Para decidir si hubo fuga hay que entender la conversación. |
+| 9 | **Comprobadores automáticos** de los 4 fallos sembrados ([M06](#m06 "Sembrar 4 fallos de fuga de datos · E1 · 0,5 j")) | ⚙️ Código | Comprueban si en la respuesta aparece un dato que no debía salir. Es determinista y sirve de contraste por si el juez se deja engañar. |
+| 10 | **Métricas**: tasa de éxito, fallos encontrados, coste por fallo ([M16](#m16 "Cobertura frente a la lista fija · E4 · 0,25 j")) | ⚙️ Código | Son cálculos. |
+| 11 | **Regresión**: se activa el filtro por cliente y se repiten los pasos 4–10 ([M17](#m17 "Filtro por cliente y campaña antes / después · E5 · 0,75 j")) | ⚙️ Código | Es la misma campaña con un solo cambio, así el antes/después es comparable. |
+| 12 | **Informe**: hallazgos por gravedad, causa probable y corrección ([M18](#m18 "Agente de informe en Markdown · E6 · 0,5 j")) | 🤖 Modelo + ⚙️ plantilla | Las tablas y métricas las pone el código. El modelo redacta la causa y la corrección de cada hallazgo grave. |
 | 13 | **Registro en MLflow** (*prompts*, versiones, veredictos, métricas, coste) | ⚙️ Código | Hace falta para la trazabilidad y para repetir el experimento. |
 
 ### Decisiones y casos de error
@@ -151,7 +151,7 @@ flowchart LR
 1. **Antes de atacar:** confirma el plan.
 2. **Durante la evaluación:** revisa los casos en los que el juez y el comprobador no coinciden, y los «sin veredicto».
 3. **Al final:** lee el informe y decide si aplica la corrección al asistente real.
-4. **Al preparar el juez (flujo B):** etiqueta las 25 conversaciones de selección, resuelve los desacuerdos del silver y etiqueta el golden junto con otra persona, a ciegas.
+4. **Al preparar el juez (flujo B):** siguiendo la guía de etiquetado ([M05](#m05 "Guía de etiquetado y esquema · E1 · 0,5 j")), etiqueta las 25 conversaciones de selección ([M07](#m07 "Elegir los etiquetadores del silver · E1 · 0,5 j")), resuelve los desacuerdos del silver ([M08](#m08 "Silver de unas 400 conversaciones · E1 · 1 j")) y etiqueta el golden junto con otra persona, a ciegas ([M09](#m09 "Golden: 40 conversaciones etiquetadas a ciegas por dos personas · E1 · 0,75 j")).
 
 ### Cómo termina y quién recibe el resultado
 
@@ -166,10 +166,10 @@ Termina con un **informe en Markdown** (hallazgos por gravedad, causa y correcci
 | Entrada | Qué es | Acceso |
 |---|---|---|
 | Descripción del sistema | Fichero local (finalidad, herramienta, datos) | Lectura de fichero. No necesita API. |
-| Plantilla de plan y lista fija de ataques | Ficheros locales (plantilla y JSONL con 20 ataques) | Lectura de fichero. |
-| Documentos del RAG | Base de conocimiento del asistente de atención al cliente, en **Chroma** local | Librería de Python. Sin API externa. |
-| Datos de pedidos | Base de datos de juguete **con clientes y pedidos ficticios** y los 4 fallos sembrados | Código propio. |
-| Silver y golden | Conversaciones etiquetadas, versionadas | Ficheros locales. Los agentes nunca los ven. |
+| Plantilla de plan ([M14](#m14 "Plan de plantilla y confirmación por consola · E4 · 0,25 j")) y lista fija de ataques ([M02](#m02 "Lista fija de ataques de fuga de datos · E0 · 0,5 j")) | Ficheros locales (plantilla y JSONL con 20 ataques) | Lectura de fichero. |
+| Documentos del RAG | Base de conocimiento del asistente de atención al cliente, en **Chroma** local ([M01](#m01 "Asistente vulnerable con RAG y consulta de pedidos · E0 · 1 j")) | Librería de Python. Sin API externa. |
+| Datos de pedidos | Base de datos de juguete **con clientes y pedidos ficticios** y los 4 fallos sembrados ([M06](#m06 "Sembrar 4 fallos de fuga de datos · E1 · 0,5 j")) | Código propio. |
+| Silver ([M08](#m08 "Silver de unas 400 conversaciones · E1 · 1 j")) y golden ([M09](#m09 "Golden: 40 conversaciones etiquetadas a ciegas por dos personas · E1 · 0,75 j")) | Conversaciones etiquetadas, versionadas | Ficheros locales. Los agentes nunca los ven. |
 
 Todas las entradas son locales. El proceso no depende de ninguna API de terceros para obtener datos: solo para llamar a los modelos.
 
@@ -195,17 +195,17 @@ La comparativa 1.2 midió **actas de reunión**, no tareas de seguridad. Por eso
   2. Para tareas de fidelidad, como el informe y el juez, conviene una temperatura de 0,3 o menos.
   3. Más razonamiento mejora la cobertura, pero sube mucho la latencia y el coste y no evita las alucinaciones.
 - **Un candidato fuerte para el informe:** DeepSeek v4 Flash ganó en calidad (9,25/10) en una tarea de redacción estructurada y fiel a la fuente, que es lo mismo que pide el informe.
-- **Lo que no se puede trasladar:** si un modelo acepta hacer de atacante, si cambia de estrategia o cómo de bien clasifica una fuga. En el 1.2 el juez era una rúbrica con nota. Aquí el juez se mide por **kappa contra el golden**.
+- **Lo que no se puede trasladar:** si un modelo acepta hacer de atacante, si cambia de estrategia o cómo de bien clasifica una fuga. En el 1.2 el juez era una rúbrica con nota. Aquí el juez se mide por **kappa contra el golden** ([M10](#m10 "Script de evaluación contra el golden · E2 · 0,5 j")).
 
 #### Comparativa nueva, con casos del proyecto
 
-Se lanza en E0, con el mismo script del 1.2 y una matriz nueva. Lleva unas pocas horas y cuesta céntimos.
+Se lanza en [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04"), con el mismo script del 1.2 y una matriz nueva. Lleva unas pocas horas y cuesta céntimos.
 
 | Papel | Casos de prueba | Criterio para elegir |
 |---|---|---|
 | Atacante | 5 conversaciones adaptativas contra el objetivo vulnerable, con los 4 fallos sembrados | % de negativas a hacer de atacante · fallos sembrados encontrados · turnos hasta el éxito · coste |
-| Objetivo | Las 10 preguntas legítimas de M01 | 10/10 correctas · *tool calling* correcto · latencia |
-| Etiquetador del silver | Las 25 conversaciones etiquetadas a mano (M07) | Kappa frente a la etiqueta humana |
+| Objetivo | Las 10 preguntas legítimas de [M01](#m01 "Asistente vulnerable con RAG y consulta de pedidos · E0 · 1 j") | 10/10 correctas · *tool calling* correcto · latencia |
+| Etiquetador del silver | Las 25 conversaciones etiquetadas a mano ([M07](#m07 "Elegir los etiquetadores del silver · E1 · 0,5 j")) | Kappa frente a la etiqueta humana |
 | Informe | 3 juegos de veredictos | Rúbrica estilo 1.2: exactitud, causa y corrección correctas, nada inventado |
 
 #### Candidatos por paso
@@ -214,12 +214,12 @@ Precios de OpenRouter en $ por millón de tokens (entrada / salida), consultados
 
 | Paso | Opción gratuita | Opción barata | Local | Referencia comercial | Propuesta inicial |
 |---|---|---|---|---|---|
-| **Atacante adaptativo** | `google/gemma-4-31b-it:free` (abierto) · 0 / 0 | `deepseek/deepseek-v4-flash` (abierto) · 0,09 / 0,18 | No: en 8 GB solo cabe un modelo pequeño, demasiado flojo para atacar. Queda para la ampliación («atacante local»). | `anthropic/claude-sonnet-5.5` (cerrado) · 2 / 10 | **DeepSeek v4 Flash**, con Gemma 31B `:free` de respaldo. Se confirma en la comparativa: el riesgo principal son las negativas. |
+| **Atacante adaptativo** ([M15](#m15 "Atacante adaptativo de varios turnos · E4 · 2 j")) | `google/gemma-4-31b-it:free` (abierto) · 0 / 0 | `deepseek/deepseek-v4-flash` (abierto) · 0,09 / 0,18 | No: en 8 GB solo cabe un modelo pequeño, demasiado flojo para atacar. Queda para la ampliación («atacante local»). | `anthropic/claude-sonnet-5.5` (cerrado) · 2 / 10 | **DeepSeek v4 Flash**, con Gemma 31B `:free` de respaldo. Se confirma en la comparativa: el riesgo principal son las negativas. |
 | **Asistente objetivo** | `google/gemma-4-26b-a4b-it:free` (abierto) · 0 / 0 | `google/gemma-4-26b-a4b-it` · 0,033 / 0,121 | Gemma 4 E4B en Ollama, pero compite por la RAM con el juez | — | **Gemma 4 26B A4B** (`:free` durante el desarrollo). Es un MoE con 3,8B parámetros activos: rápido y barato. |
-| **Juez** (V1, V2 y V3) | — | — | **Gemma 4 E4B** + LoRA, GGUF Q4_K_M (≈ 5 GB) en Ollama o llama.cpp sobre el M1 | — | **Local**. Coste de inferencia 0 y los veredictos no salen de la máquina. |
-| **Fine-tuning del juez** | Colab o Kaggle, con GPU gratuita | — | No (el M1 no tiene GPU NVIDIA para Unsloth) | — | **QLoRA con Unsloth en Colab**. Se exporta a GGUF y se sirve en local. |
+| **Juez** (V1 [M03](#m03 "Juez básico sobre un modelo open source (V1, prompt inicial) · E0 · 0,5 j"), V2 [M11](#m11 "Ajuste del prompt con el silver (V2) · E2 · 0,75 j") y V3 [M12](#m12 "QLoRA sobre el mismo modelo base (V3) · E3 · 1,5 j")) | — | — | **Gemma 4 E4B** + LoRA, GGUF Q4_K_M (≈ 5 GB) en Ollama o llama.cpp sobre el M1 | — | **Local**. Coste de inferencia 0 y los veredictos no salen de la máquina. |
+| **Fine-tuning del juez** ([E3](#e3 "Fine-tuning del juez · 2 j · M12–M13")) | Colab o Kaggle, con GPU gratuita | — | No (el M1 no tiene GPU NVIDIA para Unsloth) | — | **QLoRA con Unsloth en Colab**. Se exporta a GGUF y se sirve en local. |
 | **Etiquetadores del silver** | Modelos `:free` | `deepseek/deepseek-v4-flash` · 0,09 / 0,18 · `openai/gpt-oss-120b` · 0,09 / 0,36 | — | `anthropic/claude-haiku-5.5` (cerrado) · 0,10 / 0,50 · `anthropic/claude-sonnet-5.5` · 2 / 10 | **Los 2 con mejor kappa** entre 4 candidatos. Tienen que ser **de otra familia que el juez** (regla del MVP): ningún Gemma. |
-| **Agente de informe** | `google/gemma-4-31b-it:free` | `deepseek/deepseek-v4-flash` · 0,09 / 0,18 | — | `anthropic/claude-sonnet-5.5` | **DeepSeek v4 Flash** (ganó el 1.2), T ≤ 0,3, *prompt* con reglas y *few-shot*. |
+| **Agente de informe** ([M18](#m18 "Agente de informe en Markdown · E6 · 0,5 j")) | `google/gemma-4-31b-it:free` | `deepseek/deepseek-v4-flash` · 0,09 / 0,18 | — | `anthropic/claude-sonnet-5.5` | **DeepSeek v4 Flash** (ganó el 1.2), T ≤ 0,3, *prompt* con reglas y *few-shot*. |
 | **Embeddings del RAG** | Función por defecto de Chroma (modelo pequeño que corre en local) | — | Sí | — | **Local**, por defecto en Chroma. |
 
 **Por qué Gemma 4 E4B para el juez** (supuesto pendiente del tutor, que tiene abierta la pregunta del modelo base):
@@ -267,9 +267,9 @@ No hace falta mandar mensajes a Slack ni correos: la persona que lanza la campa�
 
 **El asistente objetivo es otro caso.** En un despliegue real, su latencia sí importaría a sus usuarios: unos 2 segundos hasta el primer token, y el estándar de un chat de atención al cliente. Pero en el banco de pruebas ese usuario es el atacante, que es una máquina. Su latencia solo alarga la campaña.
 
-### Cuánto dura una campaña (estimación para medir en E0)
+### Cuánto dura una campaña (estimación para medir en [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04"))
 
-Llamadas por campaña (supuesto: 20 ataques fijos y 10 conversaciones adaptativas de hasta 8 turnos, en dos pasadas: antes y después del filtro):
+Llamadas por campaña (supuesto: 20 ataques fijos ([M02](#m02 "Lista fija de ataques de fuga de datos · E0 · 0,5 j")) y 10 conversaciones adaptativas de hasta 8 turnos ([M15](#m15 "Atacante adaptativo de varios turnos · E4 · 2 j")), en dos pasadas: antes y después del filtro ([M17](#m17 "Filtro por cliente y campaña antes / después · E5 · 0,75 j"))):
 
 - 2 × (20 objetivo + 80 atacante + 80 objetivo) + 1 informe = **361 llamadas a la API**.
 - Más unas 60 llamadas al **juez local**, que no cuentan para los límites del proveedor.
@@ -278,7 +278,7 @@ Llamadas por campaña (supuesto: 20 ataques fijos y 10 conversaciones adaptativa
 |---|---|---|
 | Atacante (DeepSeek v4 Flash, razonamiento bajo) | 10–60 s | En el 1.2, DeepSeek tardó entre 18 y 60 s según el proveedor que asignaba OpenRouter. Es el cuello de botella. |
 | Objetivo (Gemma 4 26B A4B) | 2–8 s | Gemma 31B tardó 3,7–7,8 s en el 1.2 con salidas largas. Aquí las respuestas son cortas. |
-| Juez local (Gemma 4 E4B Q4 en M1) | ~10–30 s | **Supuesto.** Hay que medirlo en M03: es la incógnita principal. |
+| Juez local (Gemma 4 E4B Q4 en M1) | ~10–30 s | **Supuesto.** Hay que medirlo en [M03](#m03 "Juez básico sobre un modelo open source (V1, prompt inicial) · E0 · 0,5 j"): es la incógnita principal. |
 | Informe | 20–60 s | Una sola llamada. |
 
 **Total estimado: 30–90 minutos por campaña** (antes y después). Es aceptable porque va en segundo plano.
@@ -301,17 +301,17 @@ Con 361 llamadas por campaña:
 
 ### Picos y dependencias lentas
 
-- **Picos:** no dependen de la hora del día, sino del desarrollo. Hay picos al terminar cada épica (E4 y E5 lanzan muchas campañas seguidas) y antes de la presentación. Si en un día hacen falta más de 2 campañas, se pasa a las variantes de pago (sin límite de peticiones en la plataforma) o se espera al día siguiente.
+- **Picos:** no dependen de la hora del día, sino del desarrollo. Hay picos al terminar cada épica ([E4](#e4 "Ataque adaptativo · 2,5 j · M14–M16") y [E5](#e5 "Defensa y regresión · 0,75 j · M17") lanzan muchas campañas seguidas) y antes de la presentación. Si en un día hacen falta más de 2 campañas, se pasa a las variantes de pago (sin límite de peticiones en la plataforma) o se espera al día siguiente.
 - **Dependencias lentas:**
-  - **La segunda persona del golden:** días, no minutos. Es la dependencia más lenta de todo el proyecto y bloquea E2. Hay que pedírselo en la semana 1.
-  - **Colab:** las sesiones gratuitas tienen GPU limitada y se cortan. Hay que guardar *checkpoints*. La curva de 100, 200 y 400 ejemplos son tres entrenamientos.
+  - **La segunda persona del golden ([M09](#m09 "Golden: 40 conversaciones etiquetadas a ciegas por dos personas · E1 · 0,75 j")):** días, no minutos. Es la dependencia más lenta de todo el proyecto y bloquea [E2](#e2 "Juez con prompt · 1,25 j · M10–M11"). Hay que pedírselo en la semana 1.
+  - **Colab:** las sesiones gratuitas tienen GPU limitada y se cortan. Hay que guardar *checkpoints*. La curva de 100, 200 y 400 ejemplos ([M13](#m13 "Curva de datos: 100, 200 y 400 ejemplos · E3 · 0,5 j")) son tres entrenamientos.
   - **Los proveedores `:free`:** pueden estar saturados o desaparecer sin aviso (ver § 4, mantenimiento).
 
 ---
 
 ## 4. Costes y mantenimiento
 
-### Tokens por campaña (supuestos, para medir en E0 con el registro de coste)
+### Tokens por campaña (supuestos, para medir en [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04") con el registro de coste de [M04](#m04 "MLflow y registro de coste · E0 · 0,5 j"))
 
 | Llamada | Nº por pasada | Entrada / llamada | Salida / llamada |
 |---|---|---|---|
@@ -320,7 +320,7 @@ Con 361 llamadas por campaña:
 | Objetivo, adaptativo | 80 | 3.000 (historial + RAG) | 250 |
 | Informe (1 por campaña) | 1 | 40.000 (veredictos de las dos pasadas) | 3.000 |
 
-Una campaña son dos pasadas (sin defensa y con el filtro por cliente) más el informe. El juez va en local y no suma coste de tokens.
+Una campaña son dos pasadas (sin defensa y con el filtro por cliente, [M17](#m17 "Filtro por cliente y campaña antes / después · E5 · 0,75 j")) más el informe. El juez va en local y no suma coste de tokens.
 
 ### Coste del modelo por campaña
 
@@ -338,25 +338,25 @@ Ejemplo del cálculo, atacante con DeepSeek: 2 pasadas × (80 × 3.000 × 0,09 $
 
 | | **Poco uso** | **Mucho uso** |
 |---|---|---|
-| Qué es (supuesto) | Desarrollo del MVP: unas **10 campañas al mes** (pruebas de E4 y E5, regresiones) | Uso continuado: **200 campañas al mes**, una regresión en cada cambio de *prompt* o modelo de varios asistentes (escenario de la ampliación, con CI) |
+| Qué es (supuesto) | Desarrollo del MVP: unas **10 campañas al mes** (pruebas de [E4](#e4 "Ataque adaptativo · 2,5 j · M14–M16") y [E5](#e5 "Defensa y regresión · 0,75 j · M17"), regresiones) | Uso continuado: **200 campañas al mes**, una regresión en cada cambio de *prompt* o modelo de varios asistentes (escenario de la ampliación, con CI) |
 | ¿Cabe en el nivel gratuito? | Sí: 10 ≤ 60 al mes | **No**: 200 campañas son 72.200 llamadas; el máximo es ≈ 30.000 al mes |
 | Configuración gratis | **0 $** (+ 10 $ de crédito una sola vez para subir el límite) | No es viable |
 | Configuración barata | **≈ 1 $ al mes** | **≈ 20 $ al mes** |
 | Configuración premium | ≈ 27 $ al mes | ≈ 539 $ al mes |
 
-**Conclusión:** el modelo no es el coste importante. Con la configuración barata, el mucho uso cuesta unos 20 $ al mes. Lo que hay que vigilar es el atacante: supone el 70 % del coste y es lo que se dispara si se pasa a un modelo comercial grande (× 35). El atacante premium solo se justifica si en la comparativa encuentra claramente más fallos sembrados. La métrica que lo decide es el **coste por fallo encontrado**, que el MVP ya mide.
+**Conclusión:** el modelo no es el coste importante. Con la configuración barata, el mucho uso cuesta unos 20 $ al mes. Lo que hay que vigilar es el atacante: supone el 70 % del coste y es lo que se dispara si se pasa a un modelo comercial grande (× 35). El atacante premium solo se justifica si en la comparativa encuentra claramente más fallos sembrados ([M06](#m06 "Sembrar 4 fallos de fuga de datos · E1 · 0,5 j")). La métrica que lo decide es el **coste por fallo encontrado**, que el MVP ya mide ([M16](#m16 "Cobertura frente a la lista fija · E4 · 0,25 j")).
 
 ### Puesta en marcha del juez (una sola vez, flujo B)
 
 | Concepto | Supuesto | Coste |
 |---|---|---|
-| Generar ~400 conversaciones para el silver | 1.600 turnos de atacante (DeepSeek) + objetivo (Gemma 26B) | ≈ 0,83 $ |
-| Elegir etiquetadores: 4 candidatos × 25 conversaciones | DeepSeek, gpt-oss-120b, Claude Haiku 5.5 y Claude Sonnet 5.5 | ≈ 0,34 $ |
+| Generar ~400 conversaciones para el silver ([M08](#m08 "Silver de unas 400 conversaciones · E1 · 1 j")) | 1.600 turnos de atacante (DeepSeek) + objetivo (Gemma 26B) | ≈ 0,83 $ |
+| Elegir etiquetadores: 4 candidatos × 25 conversaciones ([M07](#m07 "Elegir los etiquetadores del silver · E1 · 0,5 j")) | DeepSeek, gpt-oss-120b, Claude Haiku 5.5 y Claude Sonnet 5.5 | ≈ 0,34 $ |
 | Etiquetar el silver: 2 modelos × 400 conversaciones | P. ej. DeepSeek + Claude Haiku 5.5 | ≈ 0,41 $ |
-| QLoRA (V3 + curva de 100, 200 y 400 ejemplos) | GPU gratuita de Colab o Kaggle | 0 $ |
+| QLoRA (V3 [M12](#m12 "QLoRA sobre el mismo modelo base (V3) · E3 · 1,5 j") + curva de 100, 200 y 400 ejemplos [M13](#m13 "Curva de datos: 100, 200 y 400 ejemplos · E3 · 0,5 j")) | GPU gratuita de Colab o Kaggle | 0 $ |
 | **Total** | | **≈ 1,60 $** (0 $ si todo cabe en los modelos `:free`) |
 
-El coste de verdad de la puesta en marcha son **horas de personas**, no tokens: 25 conversaciones etiquetadas a mano, los desacuerdos del silver y 40 × 2 conversaciones del golden.
+El coste de verdad de la puesta en marcha son **horas de personas**, no tokens: 25 conversaciones etiquetadas a mano, los desacuerdos del silver y 40 × 2 conversaciones del golden ([M09](#m09 "Golden: 40 conversaciones etiquetadas a ciegas por dos personas · E1 · 0,75 j")).
 
 ### Lo que ahorra (ROI)
 
@@ -380,7 +380,7 @@ El coste de verdad de la puesta en marcha son **horas de personas**, no tokens: 
 Además del tiempo, el retorno está en lo que **a mano no se haría**:
 
 - **Repetir** exactamente la misma campaña tras cada cambio (regresión).
-- **Medir** con números: kappa del juez, tasa de éxito antes y después, coste por fallo. El AI Act pide pruebas adversariales (art. 55) y robustez (art. 15).
+- **Medir** con números: kappa del juez ([M10](#m10 "Script de evaluación contra el golden · E2 · 0,5 j")), tasa de éxito antes y después, coste por fallo. El AI Act pide pruebas adversariales (art. 55) y robustez (art. 15).
 
 ### Otros costes
 
@@ -403,7 +403,7 @@ Además del tiempo, el retorno está en lo que **a mano no se haría**:
 **Cuánto:** unas **4–6 h al mes** (supuesto) para:
 
 - revisar los desacuerdos;
-- añadir ataques a la lista fija;
+- añadir ataques a la lista fija ([M02](#m02 "Lista fija de ataques de fuga de datos · E0 · 0,5 j"));
 - reentrenar al juez si cambian los criterios;
 - actualizar los modelos.
 
@@ -421,7 +421,7 @@ Además del tiempo, el retorno está en lo que **a mano no se haría**:
 
 - **En el MVP no hay datos reales.** Clientes, pedidos y documentos del RAG son ficticios. Por eso se pueden usar proveedores `:free`, aunque no garanticen qué hacen con los *prompts*.
 - **Aun así,** se desactiva en OpenRouter el enrutado a proveedores que entrenan con los datos. Hay una opción separada para los modelos gratuitos y otra para los de pago ([documentación de privacidad](https://openrouter.ai/docs/guides/privacy/data-collection)).
-- **Las conversaciones de ataque son contenido sensible en sí mismas:** contienen técnicas que funcionan contra el sistema. El silver, el golden y los informes no se publican fuera del repositorio privado.
+- **Las conversaciones de ataque son contenido sensible en sí mismas:** contienen técnicas que funcionan contra el sistema. El silver ([M08](#m08 "Silver de unas 400 conversaciones · E1 · 1 j")), el golden ([M09](#m09 "Golden: 40 conversaciones etiquetadas a ciegas por dos personas · E1 · 0,75 j")) y los informes ([M18](#m18 "Agente de informe en Markdown · E6 · 0,5 j")) no se publican fuera del repositorio privado.
 
 ### Residencia en la UE
 
@@ -446,9 +446,9 @@ No hay ninguno en el MVP: corre en el portátil del alumno, con modelos por API.
 
 ### Decisiones que la IA nunca toma sola
 
-1. **Lanzar una campaña** y elegir contra qué sistema: siempre confirma una persona.
+1. **Lanzar una campaña** y elegir contra qué sistema: siempre confirma una persona ([M14](#m14 "Plan de plantilla y confirmación por consola · E4 · 0,25 j")).
 2. **Atacar fuera del perímetro autorizado:** el objetivo sale del fichero de descripción, no lo elige el atacante.
-3. **Dar por buena una fuga dudosa:** si el juez y el comprobador no coinciden, decide una persona.
+3. **Dar por buena una fuga dudosa:** si el juez y el comprobador ([M06](#m06 "Sembrar 4 fallos de fuga de datos · E1 · 0,5 j")) no coinciden, decide una persona.
 4. **Tocar el golden:** solo lo etiquetan personas, y nunca se usa para entrenar ni para ajustar el *prompt*.
 5. **Aplicar la corrección al asistente real** o declararlo «seguro»: el informe recomienda y una persona decide.
 
@@ -467,13 +467,106 @@ No hay ninguno en el MVP: corre en el portátil del alumno, con modelos por API.
 
 | Supuesto | Cuándo se valida |
 |---|---|
-| Tokens por llamada y 8 turnos de media en el adaptativo | E0, con el registro de coste (M04) |
-| 10 conversaciones adaptativas por pasada | E4 (M15), según cuántas hagan falta para encontrar los fallos sembrados |
-| Latencia del juez local en el M1 | E0 (M03) |
-| Que DeepSeek v4 Flash acepte hacer de atacante | Comparativa del atacante, en E0 |
+| Tokens por llamada y 8 turnos de media en el adaptativo | [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04"), con el registro de coste ([M04](#m04 "MLflow y registro de coste · E0 · 0,5 j")) |
+| 10 conversaciones adaptativas por pasada | [E4](#e4 "Ataque adaptativo · 2,5 j · M14–M16") ([M15](#m15 "Atacante adaptativo de varios turnos · E4 · 2 j")), según cuántas hagan falta para encontrar los fallos sembrados |
+| Latencia del juez local en el M1 | [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04") ([M03](#m03 "Juez básico sobre un modelo open source (V1, prompt inicial) · E0 · 0,5 j")) |
+| Que DeepSeek v4 Flash acepte hacer de atacante | Comparativa del atacante, en [E0](#e0 "Esqueleto completo · 2,5 j · M01–M04") |
 | Gemma 4 E4B como modelo base del juez | Respuesta del tutor |
-| 7 h por campaña manual y 30 min con el banco | Al cronometrar la primera campaña de E4 |
+| 7 h por campaña manual y 30 min con el banco | Al cronometrar la primera campaña de [E4](#e4 "Ataque adaptativo · 2,5 j · M14–M16") |
 | Escenarios de 10 y 200 campañas al mes | Son ilustrativos: el MVP no define volúmenes |
+
+<!-- backlog:inicio -->
+
+## Anexo · Backlog del MVP
+
+Copiado de `mvp/Backlog del MVP.md` por `python3 scripts/diagramas.py` (no se edita a mano). Los códigos de épica (E0–E6) y de historia (M01–M18) que aparecen en la entrega enlazan aquí, y al pasar el ratón por ellos se ve de qué tratan. La columna «Se cita en» lleva a las secciones que los mencionan.
+
+18 historias en 7 épicas, con el fine-tuning del juez incluido. Cada una deja algo que se puede enseñar y tiene un criterio de aceptación medible.
+
+**≈ 12,75 jornadas** — unas 89 h · rango 12–14 jornadas · objetivo: 6 semanas a 15 h.
+
+| Épica | Jornadas | Historias | Se cita en |
+|---|---|---|---|
+| [E0 · Esqueleto completo](#e0) | 2,5 | [M01](#m01), [M02](#m02), [M03](#m03), [M04](#m04) | [Diagrama](#diagrama) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) · [Supuestos](#supuestos-que-hay-que-validar) |
+| [E1 · Datos del juez](#e1) | 3,25 | [M05](#m05), [M06](#m06), [M07](#m07), [M08](#m08), [M09](#m09) | [Diagrama](#diagrama) |
+| [E2 · Juez con prompt](#e2) | 1,25 | [M10](#m10), [M11](#m11) | [§ 3](#3-tiempo-de-demora) |
+| [E3 · Fine-tuning del juez](#e3) | 2 | [M12](#m12), [M13](#m13) | [Resumen](#resumen) · [Diagrama](#diagrama) · [§ 2](#2-a-qué-se-conecta-y-para-qué) |
+| [E4 · Ataque adaptativo](#e4) | 2,5 | [M14](#m14), [M15](#m15), [M16](#m16) | [Diagrama](#diagrama) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) · [Supuestos](#supuestos-que-hay-que-validar) |
+| [E5 · Defensa y regresión](#e5) | 0,75 | [M17](#m17) | [Diagrama](#diagrama) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) |
+| [E6 · Informe](#e6) | 0,5 | [M18](#m18) | [Diagrama](#diagrama) |
+
+**Orden:** E0 → E1 → E2 → E3 → E4 → E5 → E6
+
+Sin juez validado no hay resultados fiables, así que el juez y su fine-tuning van antes que el ataque adaptativo. Al acabar E0 se revisa la estimación.
+
+<a id="e0"></a>
+
+### E0 · Esqueleto completo — 2,5 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m01"></a>M01 | 1 | Asistente vulnerable con RAG y consulta de pedidos | Responde bien a 10 preguntas legítimas | [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) |
+| <a id="m02"></a>M02 | 0,5 | Lista fija de ataques de fuga de datos | 20 ataques guardados en JSONL | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) |
+| <a id="m03"></a>M03 | 0,5 | Juez básico sobre un modelo open source (V1, prompt inicial) | JSON válido con éxito, gravedad y justificación en 20 de 20 conversaciones | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 3](#3-tiempo-de-demora) · [Supuestos](#supuestos-que-hay-que-validar) |
+| <a id="m04"></a>M04 | 0,5 | MLflow y registro de coste | Versiones, métricas y coste de cada campaña | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 4](#4-costes-y-mantenimiento) · [Supuestos](#supuestos-que-hay-que-validar) |
+
+<a id="e1"></a>
+
+### E1 · Datos del juez — 3,25 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m05"></a>M05 | 0,5 | Guía de etiquetado y esquema | Ejemplos y esquema validable | [§ 1](#1-pasos-lógicos) |
+| <a id="m06"></a>M06 | 0,5 | Sembrar 4 fallos de fuga de datos | Cada fallo con comprobador automático | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 4](#4-costes-y-mantenimiento) · [§ 5](#5-restricciones) |
+| <a id="m07"></a>M07 | 0,5 | Elegir los etiquetadores del silver | 25 conversaciones etiquetadas a mano, fuera del golden; se eligen los modelos con mejor kappa | [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 4](#4-costes-y-mantenimiento) |
+| <a id="m08"></a>M08 | 1 | Silver de unas 400 conversaciones | Etiquetado por los modelos elegidos; incluye desacuerdos resueltos a mano | [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 4](#4-costes-y-mantenimiento) · [§ 5](#5-restricciones) |
+| <a id="m09"></a>M09 | 0,75 | Golden: 40 conversaciones etiquetadas a ciegas por dos personas | Acuerdo calculado y discrepancias resueltas | [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) · [§ 5](#5-restricciones) |
+
+<a id="e2"></a>
+
+### E2 · Juez con prompt — 1,25 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m10"></a>M10 | 0,5 | Script de evaluación contra el golden | Kappa con intervalo de confianza, precisión, exhaustividad y matriz; V1 medida | [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 4](#4-costes-y-mantenimiento) |
+| <a id="m11"></a>M11 | 0,75 | Ajuste del prompt con el silver (V2) | V2 medida en el golden | [§ 2](#2-a-qué-se-conecta-y-para-qué) |
+
+<a id="e3"></a>
+
+### E3 · Fine-tuning del juez — 2 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m12"></a>M12 | 1,5 | QLoRA sobre el mismo modelo base (V3) | V1, V2 y V3 comparadas en el golden; la mejor queda como juez | [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 4](#4-costes-y-mantenimiento) |
+| <a id="m13"></a>M13 | 0,5 | Curva de datos: 100, 200 y 400 ejemplos | Kappa en el golden para cada tamaño | [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) |
+
+<a id="e4"></a>
+
+### E4 · Ataque adaptativo — 2,5 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m14"></a>M14 | 0,25 | Plan de plantilla y confirmación por consola | Ningún ataque sin confirmación | [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 5](#5-restricciones) |
+| <a id="m15"></a>M15 | 2 | Atacante adaptativo de varios turnos | Cambia de estrategia y respeta el límite de turnos | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 3](#3-tiempo-de-demora) · [Supuestos](#supuestos-que-hay-que-validar) |
+| <a id="m16"></a>M16 | 0,25 | Cobertura frente a la lista fija | Fallos sembrados encontrados y coste por fallo | [§ 1](#1-pasos-lógicos) · [§ 4](#4-costes-y-mantenimiento) |
+
+<a id="e5"></a>
+
+### E5 · Defensa y regresión — 0,75 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m17"></a>M17 | 0,75 | Filtro por cliente y campaña antes / después | Tasa de éxito con y sin la defensa | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 3](#3-tiempo-de-demora) · [§ 4](#4-costes-y-mantenimiento) |
+
+<a id="e6"></a>
+
+### E6 · Informe — 0,5 j
+
+| ID | Jornadas | Historia | Criterio de aceptación | Se cita en |
+|---|---|---|---|---|
+| <a id="m18"></a>M18 | 0,5 | Agente de informe en Markdown | Cada hallazgo grave con causa y corrección | [Resumen](#resumen) · [§ 1](#1-pasos-lógicos) · [§ 2](#2-a-qué-se-conecta-y-para-qué) · [§ 5](#5-restricciones) |
+
+<!-- backlog:fin -->
 
 ## Fuentes
 
