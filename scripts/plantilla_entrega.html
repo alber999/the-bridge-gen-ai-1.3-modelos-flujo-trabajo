@@ -143,9 +143,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); display: grid; place-items: center; color: #fff; font: 700 .8rem var(--font-mono); }
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; mask-image: linear-gradient(90deg, #000 92%, transparent); }
 .nav::-webkit-scrollbar { display: none; }
+/* Con JS: el fundido solo aparece en el lado que tiene enlaces ocultos; se arrastra con el ratón */
+.js .nav { mask-image: none; -webkit-mask-image: none; }
+.js .nav.fade-r { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.js .nav.fade-l { mask-image: linear-gradient(90deg, transparent, #000 36px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); }
+.js .nav.fade-l.fade-r { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.nav.can-scroll { cursor: grab; }
+.nav.can-scroll a { cursor: pointer; }
+.nav.dragging, .nav.dragging a { cursor: grabbing; user-select: none; }
+.brand.compact .txt { display: none; }
 .nav a {
   white-space: nowrap; text-decoration: none; color: var(--muted);
-  font: 500 .84rem var(--font-body); padding: 6px 10px; border-radius: 999px;
+  font: 500 .84rem var(--font-body); padding: 6px 6px; border-radius: 999px;
 }
 .nav a:hover { color: var(--fg); background: var(--surface-2); }
 .nav a.active { color: var(--fg); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
@@ -1603,9 +1612,73 @@ a.bl.bl-flash, .bl-epic.bl-flash .table-wrap { animation: bl-ring 2.2s ease; }
     var cur = -1;
     secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 140) cur = i; });
     links.forEach(function (a, i) { a.classList.toggle("active", i === cur); });
+    if (cur !== navCur) { navCur = cur; followNav(); }
   }
+
+  /* ---------- barra de secciones: sigue al capítulo activo y se arrastra con el ratón ---------- */
+  var nav = document.querySelector(".nav"), brand = document.querySelector(".brand");
+  var navCur = null, userAt = 0, navReduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function navFades() {
+    var max = nav.scrollWidth - nav.clientWidth;
+    nav.classList.toggle("can-scroll", max > 1);
+    nav.classList.toggle("fade-l", nav.scrollLeft > 1);
+    nav.classList.toggle("fade-r", nav.scrollLeft < max - 1);
+  }
+  /* El enlace activo queda hacia el primer quinto: asoma el anterior y se ven los siguientes.
+     Si la persona acaba de mover la barra, se respeta hasta el siguiente cambio de capítulo. */
+  function followNav(instant) {
+    if (Date.now() - userAt < 2000) return;
+    var left = 0, a = links[navCur];
+    if (a) left = nav.scrollLeft + a.getBoundingClientRect().left - nav.getBoundingClientRect().left - nav.clientWidth * 0.2;
+    left = Math.max(0, Math.min(left, nav.scrollWidth - nav.clientWidth));
+    if (Math.abs(left - nav.scrollLeft) < 2) return;
+    nav.scrollTo({ left: left, behavior: instant || navReduce ? "auto" : "smooth" });
+  }
+  /* El texto de la marca solo se ve si la barra cabe entera con él (vale para los dos idiomas) */
+  function fitBrand() {
+    brand.classList.remove("compact");
+    if (nav.scrollWidth > nav.clientWidth + 1) brand.classList.add("compact");
+    navFades();
+    followNav(true);
+  }
+  nav.addEventListener("scroll", navFades, { passive: true });
+  nav.addEventListener("wheel", function () { userAt = Date.now(); }, { passive: true });
+  nav.addEventListener("touchstart", function () { userAt = Date.now(); }, { passive: true });
+  /* Arrastre con ratón (en táctil y trackpad ya se desplaza de forma nativa). Más de 5 px de movimiento = no es un clic. */
+  var drag = null, blockClick = false;
+  nav.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  nav.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || !nav.classList.contains("can-scroll")) return;
+    drag = { x: e.clientX, left: nav.scrollLeft, moved: false, id: e.pointerId };
+  });
+  nav.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; nav.setPointerCapture(e.pointerId); nav.classList.add("dragging"); }
+    if (drag.moved) { nav.scrollLeft = drag.left - dx; userAt = Date.now(); }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) {
+      userAt = Date.now();
+      blockClick = true;
+      setTimeout(function () { blockClick = false; }, 0);
+    }
+    nav.classList.remove("dragging");
+    drag = null;
+  }
+  nav.addEventListener("pointerup", endDrag);
+  nav.addEventListener("pointercancel", endDrag);
+  nav.addEventListener("click", function (e) { if (blockClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+  var fitT;
+  function refit() { clearTimeout(fitT); fitT = setTimeout(fitBrand, 60); }
+  if ("ResizeObserver" in window) new ResizeObserver(refit).observe(document.querySelector(".topbar .wrap")); else window.addEventListener("resize", refit);
+  new MutationObserver(refit).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+  fitBrand();
 
   /* ---------- pestañas accesibles ---------- */
   function setupTabs(list, onChange) {
